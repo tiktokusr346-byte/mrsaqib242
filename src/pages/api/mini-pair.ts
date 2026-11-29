@@ -123,6 +123,15 @@ async function pairDirectOnMiniNode(
   };
 }
 
+async function mapBatched<T, R>(items: T[], batchSize: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = [];
+  for (let i = 0; i < items.length; i += batchSize) {
+    const chunk = items.slice(i, i + batchSize);
+    out.push(...(await Promise.all(chunk.map(fn))));
+  }
+  return out;
+}
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -134,10 +143,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   const action = (req.query.action || req.body?.action || 'pair').toString().toLowerCase();
 
-  // Action: CLUSTER HEALTH SNAPSHOT (probes all 28 Mini Bot servers server-side to bypass CORS)
+  // Action: CLUSTER HEALTH SNAPSHOT (probes all Mini Bot servers server-side to bypass CORS)
   if (action === 'cluster') {
     const urls = getConfiguredMiniNodes();
-    const results = await Promise.all(urls.map((u) => probeMiniNodeHealth(u, 4200)));
+    const results = await mapBatched(urls, 25, (u) => probeMiniNodeHealth(u, 3800));
     const byUrl = new Map(results.map((r) => [r.url, r]));
 
     const nodes = Object.fromEntries(
@@ -284,9 +293,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // Fall back to direct 28-node smart cluster pairing below
   }
 
-  // 2) Fallback: probe all 28 Mini Bot servers in parallel, sort by least load, and pair in strict Default SIGMA MD mode
+  // 2) Fallback: probe all Mini Bot servers in batches, sort by least load, and pair in strict Default SIGMA MD mode
   try {
-    const healthSnapshots = await Promise.all(allMiniNodes.map((u) => probeMiniNodeHealth(u, 2800)));
+    const healthSnapshots = await mapBatched(allMiniNodes, 25, (u) => probeMiniNodeHealth(u, 2800));
     const onlineAccepting = healthSnapshots
       .filter((s) => s.online && s.acceptingPairs && s.url !== preferredNode)
       .sort((a, b) => (a.active - b.active) || (a.mem - b.mem));
@@ -303,7 +312,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     ).slice(0, 6);
 
     let lastStatus = 502;
-    let lastError = 'All 28 Mini Bot servers are currently busy. Please try again shortly.';
+    let lastError = `All ${allMiniNodes.length} Mini Bot servers are currently busy. Please try again shortly.`;
 
     for (const workerUrl of candidates) {
       try {

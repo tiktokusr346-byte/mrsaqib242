@@ -1083,7 +1083,7 @@ export default function PairPage() {
         </section>
 
         {/* =================================================================== */}
-        {/* 3. MULTI-CLUSTER CLOUD ROUTER (49 MAIN + 28 MINI BOT SERVERS)      */}
+        {/* 3. MULTI-CLUSTER CLOUD ROUTER (MAIN + MINI BOT SERVERS)              */}
         {/* =================================================================== */}
         <section className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white shadow-xl border border-slate-700/80">
           <div className="flex items-center justify-between mb-3 px-1 flex-wrap gap-2">
