@@ -793,46 +793,159 @@ export default function PairPage() {
           <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mb-1">
             Connect Your WhatsApp
           </h2>
-          <p className="text-xs sm:text-sm text-slate-600 max-w-lg mx-auto mb-3.5">
-            Main Bot (MR SAQIB MD) ya Default Mini Bot (SIGMA MD) mein se select karein aur 8-digit code ya QR se connect karein.
+          <p className="text-xs sm:text-sm text-slate-600 max-w-lg mx-auto mb-4">
+            Neeche se apna Bot select karein (Main ya Mini) aur apna WhatsApp number daal kar connect karein.
           </p>
 
-          {/* Bot Engine Selector: Main Bot vs Default SIGMA MD Mini Bot */}
-          <div className="flex flex-wrap items-center justify-center gap-2 mb-3.5">
-            <button
-              type="button"
-              onClick={() => {
-                setBotEngine('main');
-                setActiveClusterView('main');
-                setErrorText(null);
-              }}
-              className={`px-4 py-2 rounded-xl text-xs font-extrabold transition-all flex items-center gap-1.5 cursor-pointer border ${
+          {/* Bot Engine Selector: Clear 2-Card Side-by-Side Switcher */}
+          <div className="max-w-xl mx-auto mb-4">
+            <div className="flex items-center justify-between px-1 mb-1.5">
+              <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                <i className="fa-solid fa-sliders text-emerald-600"></i>
+                <span>Step 1 · Select Bot Mode (Tap to Switch)</span>
+              </span>
+              <span className="text-[10px] font-bold text-slate-500">
+                {botEngine === 'main' ? 'Main Active' : 'Mini Active'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+              {/* MAIN BOT CARD */}
+              <button
+                type="button"
+                onClick={() => {
+                  setBotEngine('main');
+                  setActiveClusterView('main');
+                  setErrorText(null);
+                }}
+                aria-pressed={botEngine === 'main'}
+                className={`relative p-3 sm:p-3.5 rounded-2xl text-left transition-all cursor-pointer border-2 flex flex-col justify-between gap-1.5 ${
+                  botEngine === 'main'
+                    ? 'bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white border-emerald-400 shadow-lg shadow-slate-900/20 ring-2 ring-emerald-400/25 scale-[1.01]'
+                    : 'bg-white/85 text-slate-700 border-slate-200/90 hover:bg-white hover:border-slate-300 shadow-2xs'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span
+                    className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center text-xs sm:text-sm ${
+                      botEngine === 'main'
+                        ? 'bg-amber-400/20 text-amber-300 border border-amber-400/30'
+                        : 'bg-amber-50 text-amber-600 border border-amber-200/80'
+                    }`}
+                  >
+                    <i className="fa-solid fa-crown"></i>
+                  </span>
+                  <span
+                    className={`text-[9px] sm:text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full flex items-center gap-1 ${
+                      botEngine === 'main'
+                        ? 'bg-emerald-500 text-slate-950'
+                        : 'bg-slate-100 text-slate-500'
+                    }`}
+                  >
+                    {botEngine === 'main' ? (
+                      <>
+                        <i className="fa-solid fa-check text-[8px]"></i> Active
+                      </>
+                    ) : (
+                      'Switch'
+                    )}
+                  </span>
+                </div>
+
+                <div>
+                  <div className="text-xs sm:text-sm font-black tracking-tight leading-tight">
+                    Main Bot
+                  </div>
+                  <div
+                    className={`text-[10px] sm:text-[11px] font-semibold mt-0.5 leading-snug ${
+                      botEngine === 'main' ? 'text-slate-300' : 'text-slate-500'
+                    }`}
+                  >
+                    MR SAQIB MD · Code &amp; QR
+                  </div>
+                </div>
+              </button>
+
+              {/* MINI BOT CARD */}
+              <button
+                type="button"
+                onClick={() => {
+                  setBotEngine('mini');
+                  setActiveClusterView('mini');
+                  setActiveTab('code');
+                  setShowCustomCode(false);
+                  setErrorText(null);
+                }}
+                aria-pressed={botEngine === 'mini'}
+                className={`relative p-3 sm:p-3.5 rounded-2xl text-left transition-all cursor-pointer border-2 flex flex-col justify-between gap-1.5 ${
+                  botEngine === 'mini'
+                    ? 'bg-gradient-to-br from-blue-600 via-cyan-600 to-teal-500 text-white border-cyan-300 shadow-lg shadow-cyan-600/25 ring-2 ring-cyan-400/30 scale-[1.01]'
+                    : 'bg-white/85 text-slate-700 border-slate-200/90 hover:bg-white hover:border-blue-300 shadow-2xs'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span
+                    className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center text-xs sm:text-sm ${
+                      botEngine === 'mini'
+                        ? 'bg-white/20 text-white border border-white/30'
+                        : 'bg-sky-50 text-sky-600 border border-sky-200/80'
+                    }`}
+                  >
+                    <i className="fa-solid fa-robot"></i>
+                  </span>
+                  <span
+                    className={`text-[9px] sm:text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full flex items-center gap-1 ${
+                      botEngine === 'mini'
+                        ? 'bg-white text-blue-700'
+                        : 'bg-slate-100 text-slate-500'
+                    }`}
+                  >
+                    {botEngine === 'mini' ? (
+                      <>
+                        <i className="fa-solid fa-check text-[8px]"></i> Active
+                      </>
+                    ) : (
+                      'Switch'
+                    )}
+                  </span>
+                </div>
+
+                <div>
+                  <div className="text-xs sm:text-sm font-black tracking-tight leading-tight">
+                    Mini Bot
+                  </div>
+                  <div
+                    className={`text-[10px] sm:text-[11px] font-semibold mt-0.5 leading-snug ${
+                      botEngine === 'mini' ? 'text-cyan-50' : 'text-slate-500'
+                    }`}
+                  >
+                    SIGMA MD · Fast 8-Digit Code
+                  </div>
+                </div>
+              </button>
+            </div>
+
+            {/* Clear Active Mode Helper Bar */}
+            <div
+              className={`mt-2.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1.5 border ${
                 botEngine === 'main'
-                  ? 'bg-slate-900 text-white border-slate-900 shadow-md'
-                  : 'bg-white/80 text-slate-700 border-slate-200 hover:bg-white'
+                  ? 'bg-slate-900/5 border-slate-200 text-slate-700'
+                  : 'bg-sky-50/90 border-sky-200 text-sky-800'
               }`}
             >
-              <i className="fa-solid fa-crown text-[11px] text-amber-400"></i>
-              <span>Main Bot (MR SAQIB MD)</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setBotEngine('mini');
-                setActiveClusterView('mini');
-                setActiveTab('code');
-                setShowCustomCode(false);
-                setErrorText(null);
-              }}
-              className={`px-4 py-2 rounded-xl text-xs font-extrabold transition-all flex items-center gap-1.5 cursor-pointer border ${
-                botEngine === 'mini'
-                  ? 'bg-gradient-to-r from-blue-600 to-teal-500 text-white border-transparent shadow-md'
-                  : 'bg-white/80 text-slate-700 border-slate-200 hover:bg-white'
-              }`}
-            >
-              <i className="fa-solid fa-robot text-[11px]"></i>
-              <span>Mini Bot (Default SIGMA MD)</span>
-            </button>
+              <i
+                className={`fa-solid ${
+                  botEngine === 'main'
+                    ? 'fa-circle-info text-emerald-600'
+                    : 'fa-bolt text-sky-600'
+                } text-[11px]`}
+              ></i>
+              <span>
+                {botEngine === 'main'
+                  ? 'Main Bot selected: 8-Digit Code, Custom Code aur QR Scan teeno available hain.'
+                  : 'Mini Bot selected: Ultra-fast 8-Digit Code connection (28 Mini Servers).'}
+              </span>
+            </div>
           </div>
 
           {/* Tab Switcher */}
