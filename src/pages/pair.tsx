@@ -4,7 +4,7 @@ import { MINI_CLUSTER_CONFIG, MiniClusterNode } from '../lib/miniClusterNodes';
 
 const AVATAR_IMAGE = '/avatar.png';
 const AVATAR_FALLBACK = 'https://ik.imagekit.io/19imy4f1u/lite_1775822697436_IXJPba-z2.png';
-const PREVIEW_IMAGE = 'https://ik.imagekit.io/mrsaqib/mrsaqib242-img25_7oG52NZUY.png';
+const PREVIEW_IMAGE = 'https://www.mrsaqib.me/saqib-md-preview.jpg';
 
 interface ClusterNode {
   id: string;
@@ -669,12 +669,24 @@ export default function PairPage() {
           content="Link your WhatsApp account to the 24/7 high-speed cloud cluster. Free pairing code & QR scan engine created by Muhammad Saqib."
         />
         <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content="https://www.mrsaqib.me/bot" />
+        <meta property="og:site_name" content="MR SAQIB MD" />
         <meta property="og:title" content="MR SAQIB MD · WhatsApp Pairing Portal" />
         <meta
           property="og:description"
           content="Fast, 24/7 Active, Multi-Node WhatsApp Bot Pairing Engine by Muhammad Saqib."
         />
         <meta property="og:image" content={PREVIEW_IMAGE} />
+        <meta property="og:image:secure_url" content={PREVIEW_IMAGE} />
+        <meta property="og:image:type" content="image/jpeg" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content="MR SAQIB MD · WhatsApp Pairing Portal" />
+        <meta
+          name="twitter:description"
+          content="Fast, 24/7 Active, Multi-Node WhatsApp Bot Pairing Engine by Muhammad Saqib."
+        />
+        <meta name="twitter:image" content={PREVIEW_IMAGE} />
         <link
           rel="stylesheet"
           href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
