@@ -167,7 +167,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       })
     );
 
-    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=180');
     return res.status(200).json({ success: true, totalNodes: Object.keys(nodes).length, nodes });
   }
 
@@ -184,18 +184,34 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const preferredNode = resolveAllowedMiniNodeUrl(req.query.node || req.body?.node);
   const allMiniNodes = getConfiguredMiniNodes();
 
-  // Action: STATUS CHECK (checks dedicated node first, then fans out across all 28 Mini Bot servers)
+  // Action: STATUS CHECK (fast single-node check when preferredNode responds; bounded 8-node fallback otherwise)
   if (action === 'status') {
     if (preferredNode) {
-      const hit = await checkStatusOnNode(preferredNode, number, 4000);
-      if (hit) {
-        return res.status(200).json({ success: true, connected: true, isConnected: true, number, clusterNode: hit });
+      try {
+        const stRes = await fetch(`${preferredNode}/api/pair/status?number=${encodeURIComponent(number)}`, {
+          signal: AbortSignal.timeout(4000),
+          cache: 'no-store'
+        });
+        if (stRes.ok) {
+          const stJson = await stRes.json().catch(() => null);
+          const connected = Boolean(stJson?.connected || stJson?.isConnected);
+          return res.status(200).json({
+            success: true,
+            connected,
+            isConnected: connected,
+            number,
+            ...(connected ? { clusterNode: preferredNode } : {})
+          });
+        }
+      } catch {
+        // Fall through to bounded candidate check only if preferred node errored
       }
     }
 
-    const candidates = preferredNode ? allMiniNodes.filter((u) => u !== preferredNode) : allMiniNodes;
+    const candidates = (preferredNode ? allMiniNodes.filter((u) => u !== preferredNode) : allMiniNodes)
+      .slice(0, 8);
     try {
-      const checks = await Promise.all(candidates.map((u) => checkStatusOnNode(u, number, 4200)));
+      const checks = await Promise.all(candidates.map((u) => checkStatusOnNode(u, number, 3500)));
       const connectedNode = checks.find(Boolean) || null;
       if (connectedNode) {
         return res.status(200).json({
@@ -293,9 +309,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // Fall back to direct 28-node smart cluster pairing below
   }
 
-  // 2) Fallback: probe all Mini Bot servers in batches, sort by least load, and pair in strict Default SIGMA MD mode
+  // 2) Bounded Fallback: sample up to 10 Mini Bot servers (avoid probing 70+ nodes inside Fluid Compute)
   try {
-    const healthSnapshots = await mapBatched(allMiniNodes, 25, (u) => probeMiniNodeHealth(u, 2800));
+    const shuffledPool = [...allMiniNodes]
+      .filter((u) => u !== preferredNode)
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 10);
+    const healthSnapshots = await mapBatched(shuffledPool, 10, (u) => probeMiniNodeHealth(u, 2500));
     const onlineAccepting = healthSnapshots
       .filter((s) => s.online && s.acceptingPairs && s.url !== preferredNode)
       .sort((a, b) => (a.active - b.active) || (a.mem - b.mem));

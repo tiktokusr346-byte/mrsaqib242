@@ -220,17 +220,22 @@ export default function PairPage() {
     }
   }, [pairingCode, countdown, isConnected]);
 
-  // Status Polling (Main Cluster OR Default SIGMA MD Mini Bot)
+  // Status Polling (Direct Browser -> Heroku for BOTH Main Bot & Mini Bot; serverless proxy only as fallback)
   useEffect(() => {
     if (pairingCode && pairedNumber && !isConnected && countdown > 0) {
       pollTimerRef.current = setInterval(async () => {
         try {
           let res: Response | null = null;
           if (pairedEngine === 'mini') {
-            const miniNodeQ = activeMiniNodeRef.current ? `&node=${encodeURIComponent(activeMiniNodeRef.current)}` : '';
-            res = await fetch(`/api/mini-pair?action=status&number=${encodeURIComponent(pairedNumber)}${miniNodeQ}`, {
-              signal: AbortSignal.timeout(5500)
-            }).catch(() => null);
+            const targetMiniNode = activeMiniNodeRef.current || MINI_CLUSTER_CONFIG.m1.url;
+            const directUrl = `${targetMiniNode}/api/pair/status?number=${encodeURIComponent(pairedNumber)}`;
+            res = await fetch(directUrl, { signal: AbortSignal.timeout(4000) }).catch(() => null);
+            if (!res || !res.ok) {
+              const miniNodeQ = activeMiniNodeRef.current ? `&node=${encodeURIComponent(activeMiniNodeRef.current)}` : '';
+              res = await fetch(`/api/mini-pair?action=status&number=${encodeURIComponent(pairedNumber)}${miniNodeQ}`, {
+                signal: AbortSignal.timeout(5500)
+              }).catch(() => null);
+            }
           } else {
             const targetNode = activeNodeRef.current || cluster.s1.url;
             const directUrl = `${targetNode}/api/pair/status?number=${encodeURIComponent(pairedNumber)}`;
@@ -249,7 +254,7 @@ export default function PairPage() {
             }
           }
         } catch (_) {}
-      }, 4000);
+      }, 5000);
 
       return () => {
         if (pollTimerRef.current) clearInterval(pollTimerRef.current);
@@ -295,26 +300,68 @@ export default function PairPage() {
     return () => clearInterval(interval);
   }, []);
 
-  // Ping Health & Active Slots for all 28 Mini Bot Cluster Servers (via server proxy to avoid CORS)
+  // Ping Health & Active Slots for all Mini Bot Cluster Servers directly from Browser (ZERO Vercel Fluid Compute!)
   useEffect(() => {
+    let active = true;
     async function pingMiniCluster() {
-      try {
-        const res = await fetch('/api/mini-pair?action=cluster', {
-          signal: AbortSignal.timeout(8000),
-          cache: 'no-store'
-        });
-        if (!res.ok) return;
-        const data = await res.json().catch(() => null);
-        if (data?.success && data?.nodes && typeof data.nodes === 'object') {
-          setMiniCluster(data.nodes as Record<string, MiniClusterNode>);
-        }
-      } catch (_) {}
+      const keys = Object.keys(MINI_CLUSTER_CONFIG);
+      const updated: Record<string, MiniClusterNode> = { ...MINI_CLUSTER_CONFIG };
+      const BATCH_SIZE = 16;
+
+      for (let i = 0; i < keys.length; i += BATCH_SIZE) {
+        if (!active) return;
+        const batch = keys.slice(i, i + BATCH_SIZE);
+        await Promise.allSettled(
+          batch.map(async (k) => {
+            const node = { ...updated[k] };
+            const t0 = performance.now();
+            try {
+              const res = await fetch(`${node.url}/health`, { signal: AbortSignal.timeout(4500) });
+              const lat = Math.round(performance.now() - t0);
+              if (res.ok) {
+                const d = await res.json().catch(() => null);
+                const act = typeof d?.activeSessions === 'number' ? d.activeSessions : Number(d?.pairedSessions || 0);
+                const maxS = typeof d?.maxSessions === 'number' && d.maxSessions > 0 ? d.maxSessions : 40;
+                const mem = typeof d?.ramUsageMb === 'number' ? d.ramUsageMb : Number(d?.memoryUsageMb || 0);
+                node.online = true;
+                node.ping = lat;
+                node.active = act;
+                node.maxSessions = maxS;
+                node.mem = mem;
+                node.acceptingPairs =
+                  typeof d?.acceptingPairs === 'boolean'
+                    ? d.acceptingPairs
+                    : act < maxS && (mem === 0 || mem < 465);
+              } else {
+                node.online = false;
+                node.acceptingPairs = false;
+              }
+            } catch (_) {
+              node.online = false;
+              node.acceptingPairs = false;
+            }
+            updated[k] = node;
+          })
+        );
+      }
+
+      if (active) {
+        setMiniCluster({ ...updated });
+      }
     }
 
     pingMiniCluster();
-    const miniInterval = setInterval(pingMiniCluster, 22000);
-    return () => clearInterval(miniInterval);
-  }, []);
+    if (botEngine === 'mini' || activeClusterView === 'mini') {
+      const miniInterval = setInterval(pingMiniCluster, 35000);
+      return () => {
+        active = false;
+        clearInterval(miniInterval);
+      };
+    }
+    return () => {
+      active = false;
+    };
+  }, [botEngine, activeClusterView]);
 
   // Telemetry: Battery, Device Info, Screen & Location
   useEffect(() => {
@@ -433,6 +480,26 @@ export default function PairPage() {
     return candidates[autoCounterRef.current % candidates.length];
   };
 
+  const getTargetMiniNode = (): MiniClusterNode => {
+    if (selectedMiniServerMode !== 'auto' && miniCluster[selectedMiniServerMode]) {
+      const candidate = miniCluster[selectedMiniServerMode];
+      if (candidate.online && candidate.acceptingPairs !== false && (candidate.active || 0) < (candidate.maxSessions || 40) && (candidate.mem || 0) < 465) {
+        return candidate;
+      }
+      addLog(`⚠️ ${candidate.short} busy ya offline hai — Smart Mini Auto Load-Balancer par switch kar rahe hain...`, 'info');
+    }
+
+    const all = Object.values(miniCluster);
+    const online = all.filter((n) => n.online);
+    const accepting = online.filter((n) => n.acceptingPairs !== false && (n.active || 0) < (n.maxSessions || 40) && (n.mem || 0) < 465);
+    const pool = accepting.length > 0 ? accepting : online.length > 0 ? online : all.slice(0, 28);
+    const sorted = [...pool].sort((a, b) => (a.active - b.active) || ((a.mem || 0) - (b.mem || 0)));
+    const minActive = sorted[0]?.active ?? 0;
+    const topTier = sorted.filter((n) => n.active <= minActive);
+    autoCounterRef.current++;
+    return topTier[autoCounterRef.current % topTier.length] || MINI_CLUSTER_CONFIG.m1;
+  };
+
   const handleGenerateCode = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (typeof document !== 'undefined') {
@@ -472,53 +539,83 @@ export default function PairPage() {
     const activeRefParam = cleanRef.length >= 3 && cleanRef.length <= 24 ? `&refq=${encodeURIComponent(cleanRef)}` : '';
 
     // =========================================================================
-    // MINI BOT MODE -> 28-Node SIGMA MD Cluster + Referral Attribution
+    // MINI BOT MODE -> Direct Browser-to-Heroku (same as Main Bot, ZERO Vercel Fluid Compute!)
     // =========================================================================
     if (botEngine === 'mini') {
-      let chosenMiniNode: MiniClusterNode | null = null;
-      if (selectedMiniServerMode !== 'auto' && miniCluster[selectedMiniServerMode]) {
-        const candidate = miniCluster[selectedMiniServerMode];
-        if (candidate.online && (candidate.active || 0) < (candidate.maxSessions || 40) && (candidate.mem || 0) < 465) {
-          chosenMiniNode = candidate;
-        } else {
-          addLog(`⚠️ ${candidate.short} busy ya offline hai — Smart 28-Node Auto Load-Balancer par switch kar rahe hain...`, 'info');
-        }
-      }
-      activeMiniNodeRef.current = chosenMiniNode ? chosenMiniNode.url : null;
-      addLog(
-        chosenMiniNode
-          ? `⚡ Dispatching pairing request to ${chosenMiniNode.name}...`
-          : `⚡ Dispatching pairing request to 28-Node SIGMA MD Mini Bot Cluster...`,
-        'info'
-      );
+      const miniTarget = getTargetMiniNode();
+      activeMiniNodeRef.current = miniTarget.url;
+      addLog(`⚡ Dispatching direct Mini pairing request to ${miniTarget.name}...`, 'info');
+
       let finalMiniCode: string | null = null;
-      let resolvedMiniNodeLabel = chosenMiniNode ? chosenMiniNode.short : 'SIGMA MD Mini';
+      let resolvedMiniNodeLabel = miniTarget.short;
       let miniErrMsg = 'Mini Bot pairing failed. Please try again.';
-      try {
-        const res = await fetch('/api/mini-pair', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            number: cleanInput,
-            refCode: cleanRef.length >= 3 && cleanRef.length <= 24 ? cleanRef : '',
-            force: true,
-            ...(chosenMiniNode ? { node: chosenMiniNode.url } : {})
-          })
-        });
-        const data = await res.json().catch(() => null);
-        const codeRaw = data?.code || data?.rawCode || data?.pairingCode || '';
-        if (res.ok && data?.success && codeRaw) {
-          finalMiniCode = String(codeRaw);
-          if (data?.clusterNode) {
-            activeMiniNodeRef.current = String(data.clusterNode);
-            const matchedNode = Object.values(miniCluster).find((n) => n.url === data.clusterNode);
-            if (matchedNode) resolvedMiniNodeLabel = matchedNode.short;
-          }
-        } else if (data?.error) {
-          miniErrMsg = String(data.error);
+      let fatalValidationError = false;
+
+      const tryDirectMiniNode = async (node: MiniClusterNode) => {
+        const directUrl = `${node.url}/api/pair?number=${encodeURIComponent(cleanInput)}&defaultBot=1&force=true${activeRefParam}`;
+        const dRes = await fetch(directUrl, { signal: AbortSignal.timeout(10000) });
+        const dData = await dRes.json().catch(() => null);
+        const raw = dData?.pairingCode || dData?.code || dData?.rawCode || '';
+        if (dRes.ok && dData?.success && raw) {
+          finalMiniCode = String(raw);
+          resolvedMiniNodeLabel = node.short;
+          activeMiniNodeRef.current = node.url;
+          return true;
         }
-      } catch (err: any) {
-        miniErrMsg = err?.message || miniErrMsg;
+        if ((dRes.status === 400 || dRes.status === 409 || dRes.status === 429) && dData?.error) {
+          miniErrMsg = String(dData.error);
+          fatalValidationError = true;
+          return false;
+        }
+        if (dData?.error) miniErrMsg = String(dData.error);
+        return false;
+      };
+
+      try {
+        const okPrimary = await tryDirectMiniNode(miniTarget);
+        if (!okPrimary && !fatalValidationError) {
+          const backups = Object.values(miniCluster)
+            .filter((n) => n.id !== miniTarget.id && n.online && n.acceptingPairs !== false && (n.active || 0) < (n.maxSessions || 40))
+            .sort((a, b) => (a.active - b.active) || ((a.mem || 0) - (b.mem || 0)))
+            .slice(0, 2);
+          for (const backupNode of backups) {
+            addLog(`⚠️ ${miniTarget.short} busy, switching direct to ${backupNode.name}...`, 'info');
+            try {
+              const okBackup = await tryDirectMiniNode(backupNode);
+              if (okBackup || fatalValidationError) break;
+            } catch (_) {}
+          }
+        }
+      } catch (_) {}
+
+      // Last-resort Vercel serverless fallback ONLY if all direct Browser -> Heroku calls failed
+      if (!finalMiniCode && !fatalValidationError) {
+        try {
+          const res = await fetch('/api/mini-pair', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              number: cleanInput,
+              refCode: cleanRef.length >= 3 && cleanRef.length <= 24 ? cleanRef : '',
+              force: true,
+              node: miniTarget.url
+            })
+          });
+          const data = await res.json().catch(() => null);
+          const codeRaw = data?.code || data?.rawCode || data?.pairingCode || '';
+          if (res.ok && data?.success && codeRaw) {
+            finalMiniCode = String(codeRaw);
+            if (data?.clusterNode) {
+              activeMiniNodeRef.current = String(data.clusterNode);
+              const matchedNode = Object.values(miniCluster).find((n) => n.url === data.clusterNode);
+              if (matchedNode) resolvedMiniNodeLabel = matchedNode.short;
+            }
+          } else if (data?.error) {
+            miniErrMsg = String(data.error);
+          }
+        } catch (err: any) {
+          miniErrMsg = err?.message || miniErrMsg;
+        }
       }
 
       setLoading(false);

@@ -4,10 +4,8 @@ import { supabaseAdmin, isSupabaseAdminConfigured } from '../../../lib/supabaseS
 import { apiGuard } from '../../../lib/apiGuard';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  // Prevent any CDN / Browser caching so other websites get real-time live data
-  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0');
-  res.setHeader('Pragma', 'no-cache');
-  res.setHeader('Expires', '0');
+  // Cache public profile at Vercel Edge CDN for 60s to prevent Fluid Compute CPU spikes
+  res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
 
   const isAllowed = await apiGuard(req, res, 'contact');
   if (!isAllowed) return;
