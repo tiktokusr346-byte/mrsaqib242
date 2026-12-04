@@ -6,9 +6,9 @@ export default function Home() {
   return (
     <>
       <Head>
-        <title key="title">Mr Saqib (Saqib 242) | Full-Stack Web Developer, AI &amp; Cyber Security Expert Pakistan</title>
-        <meta key="description" name="description" content="Muhammad Saqib (Mr Saqib / Saqib 242) — Full-Stack Next.js Web Developer, AI Chatbot Engineer &amp; Cyber Security Specialist in Gojra, Faisalabad, Pakistan. Fast, SEO-ready web apps." />
-        <meta key="keywords" name="keywords" content="mr saqib, mrsaqib242, saqib 242, web developer gojra, web developer faisalabad, web developer pakistan, cyber security expert, next.js developer pakistan, ai chatbot developer, saqib visuals" />
+        <title key="title">Mr Saqib (Saqib 242) | Web Developer in Gojra, Faisalabad &amp; AI Expert Pakistan</title>
+        <meta key="description" name="description" content="Muhammad Saqib (Mr Saqib / Saqib 242) — Best Web Developer in Gojra, Faisalabad, Pakistan. High-performance Next.js web &amp; mobile apps, heavy backend engineering, technical SEO &amp; cyber security." />
+        <meta key="keywords" name="keywords" content="gojra developer, web developer gojra, web developer in gojra, best developer in gojra, mr saqib, mrsaqib242, saqib 242, web developer faisalabad, next.js developer pakistan, cyber security expert gojra" />
         <link key="canonical" rel="canonical" href="https://www.mrsaqib.me/" />
 
         {/* Title Bar Icon & Favicons */}
@@ -18,8 +18,8 @@ export default function Home() {
 
         {/* OpenGraph & WhatsApp Preview */}
         <meta key="og:type" property="og:type" content="website" />
-        <meta key="og:title" property="og:title" content="Mr Saqib (Saqib 242) | Full-Stack Web Developer, AI &amp; Cyber Security Expert Pakistan" />
-        <meta key="og:description" property="og:description" content="Muhammad Saqib (Mr Saqib / Saqib 242) — Full-Stack Next.js Web Developer, AI Chatbot Engineer &amp; Cyber Security Specialist in Gojra, Faisalabad, Pakistan." />
+        <meta key="og:title" property="og:title" content="Mr Saqib (Saqib 242) | Web Developer in Gojra, Faisalabad &amp; AI Expert Pakistan" />
+        <meta key="og:description" content="Muhammad Saqib (Mr Saqib / Saqib 242) — Web Developer in Gojra, Faisalabad, Pakistan building Next.js web &amp; mobile apps, heavy backends, technical SEO &amp; cyber security." property="og:description" />
         <meta key="og:url" property="og:url" content="https://www.mrsaqib.me/" />
         <meta key="og:image" property="og:image" content="https://ik.imagekit.io/mrsaqib/mrsaqib242-img25_7oG52NZUY.png" />
         <meta key="og:image:secure_url" property="og:image:secure_url" content="https://ik.imagekit.io/mrsaqib/mrsaqib242-img25_7oG52NZUY.png" />
@@ -30,8 +30,8 @@ export default function Home() {
 
         {/* Twitter */}
         <meta key="twitter:card" name="twitter:card" content="summary_large_image" />
-        <meta key="twitter:title" name="twitter:title" content="Mr Saqib (Saqib 242) | Full-Stack Web Developer, AI &amp; Cyber Security Expert Pakistan" />
-        <meta key="twitter:description" name="twitter:description" content="Muhammad Saqib (Mr Saqib / Saqib 242) — Full-Stack Next.js Web Developer, AI Chatbot Engineer &amp; Cyber Security Specialist in Gojra, Faisalabad, Pakistan." />
+        <meta key="twitter:title" name="twitter:title" content="Mr Saqib (Saqib 242) | Web Developer in Gojra, Faisalabad &amp; AI Expert Pakistan" />
+        <meta key="twitter:description" name="twitter:description" content="Muhammad Saqib (Mr Saqib / Saqib 242) — Web Developer in Gojra, Faisalabad, Pakistan building Next.js apps, heavy backends, technical SEO &amp; cyber security." />
         <meta key="twitter:image" name="twitter:image" content="https://ik.imagekit.io/mrsaqib/mrsaqib242-img25_7oG52NZUY.png" />
       </Head>
       <App />

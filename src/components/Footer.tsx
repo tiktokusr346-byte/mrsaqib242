@@ -114,6 +114,8 @@ export default function Footer() {
         <span className="text-zinc-700 hidden sm:inline">•</span>
         <Link href="/press" className="hover:text-white transition-colors" title="Muhammad Saqib Official Press Kit &amp; Verified Facts">Press Kit</Link>
         <span className="text-zinc-700 hidden sm:inline">•</span>
+        <Link href="/web-developer-gojra" className="hover:text-white transition-colors" title="Best Web &amp; Software Developer in Gojra — Mr Saqib">Gojra Web Developer</Link>
+        <span className="text-zinc-700 hidden sm:inline">•</span>
         <Link href="/father-of-ai-in-pakistan" className="hover:text-white transition-colors" title="Who Is the Father of AI in Pakistan? Research Guide">Father of AI in Pakistan</Link>
       </nav>
 

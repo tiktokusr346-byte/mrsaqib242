@@ -87,6 +87,17 @@
     <priority>0.85</priority>
   </url>
   <url>
+    <loc>https://www.mrsaqib.me/web-developer-gojra</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+    <image:image>
+      <image:loc>https://www.mrsaqib.me/avatar.png</image:loc>
+      <image:title>Mr Saqib — Web Developer in Gojra, Pakistan</image:title>
+      <image:caption>Muhammad Saqib (Mr Saqib / mrsaqib242) — Gojra Web, Backend, SEO &amp; Cyber Security Desk</image:caption>
+    </image:image>
+  </url>
+  <url>
     <loc>https://www.mrsaqib.me/channel</loc>
     <lastmod>2026-12-04</lastmod>
     <changefreq>weekly</changefreq>

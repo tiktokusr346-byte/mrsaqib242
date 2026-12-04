@@ -55,6 +55,16 @@ const nextConfig = {
         destination: '/father-of-ai-in-pakistan',
         permanent: true,
       },
+      {
+        source: '/gojra-developer',
+        destination: '/web-developer-gojra',
+        permanent: true,
+      },
+      {
+        source: '/software-developer-gojra',
+        destination: '/web-developer-gojra',
+        permanent: true,
+      },
     ];
   },
 
