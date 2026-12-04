@@ -488,6 +488,45 @@ export default function FatherOfAIToolStudio() {
               <span>{showUtilityTool ? 'Hide AI Prompt Tool' : 'Open Quick AI Tool'}</span>
             </button>
           </div>
+
+          {/* Google-Safe Official Portfolio Spotlight Dock */}
+          <div className="mt-2 rounded-[22px] bg-white/88 backdrop-blur-md border border-white p-3.5 sm:p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <img
+                src="https://ik.imagekit.io/mrsaqib/mrsaqib242-img1_yPzIc8MWvY.png"
+                alt="Muhammad Saqib (Mr Saqib / mrsaqib242) — Official Developer Portrait"
+                width={44}
+                height={44}
+                className="w-11 h-11 rounded-2xl object-cover border-2 border-white shadow-sm shrink-0"
+              />
+              <div className="min-w-0">
+                <p className="text-[12.5px] sm:text-[13.5px] font-bold text-[#111318] truncate">
+                  Muhammad Saqib (Mr Saqib · mrsaqib242)
+                </p>
+                <p className="text-[11px] sm:text-[12px] text-[#5b6270] truncate">
+                  Next.js Web &amp; Apps · Heavy Backend · Technical SEO · Cyber Security
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#111318] hover:bg-[#232732] text-white text-[12px] font-bold shadow-sm transition"
+                title="Visit Main Portfolio Website — www.mrsaqib.me"
+              >
+                <span>Open mrsaqib.me</span>
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+              </Link>
+              <Link
+                href="/web-developer-gojra"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#f4f6fa] hover:bg-slate-200/70 text-[#111318] border border-slate-200/80 text-[12px] font-semibold transition"
+                title="Best Web Developer in Gojra — Mr Saqib"
+              >
+                <span>Gojra Web Desk</span>
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
 

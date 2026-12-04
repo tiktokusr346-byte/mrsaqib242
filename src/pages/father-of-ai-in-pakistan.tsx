@@ -367,9 +367,16 @@ export default function FatherOfAIPakistanPage() {
         >
           <Link
             href="/"
-            className="px-3 sm:px-3.5 py-1.5 rounded-full bg-white/85 hover:bg-white border border-white shadow-sm text-[#111318] transition"
+            className="px-3 sm:px-3.5 py-1.5 rounded-full bg-white/95 hover:bg-white border border-white shadow-sm text-[#111318] font-bold transition"
+            title="Visit Muhammad Saqib Official Portfolio (mrsaqib.me)"
           >
-            Home
+            Main Site
+          </Link>
+          <Link
+            href="/web-developer-gojra"
+            className="px-3 sm:px-3.5 py-1.5 rounded-full bg-white/85 hover:bg-white border border-white shadow-sm transition hover:text-[#111318]"
+          >
+            Gojra Web Desk
           </Link>
           <Link
             href="/press"
