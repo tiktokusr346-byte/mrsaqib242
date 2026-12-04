@@ -67,19 +67,37 @@ export default function MyApp({ Component, pageProps }: AppProps) {
         "@type": "WebSite",
         "@id": "https://www.mrsaqib.me/#website",
         "url": "https://www.mrsaqib.me",
-        "name": "Mr Saqib Developer Portfolio",
+        "name": "Mr Saqib (Muhammad Saqib) Developer Portfolio",
+        "alternateName": ["Mr Saqib", "mrsaqib242", "Saqib 242", "Saqib Visuals", "mrsaqib.me"],
+        "image": {
+          "@type": "ImageObject",
+          "@id": "https://www.mrsaqib.me/#portrait",
+          "url": "https://www.mrsaqib.me/avatar.png",
+          "contentUrl": "https://www.mrsaqib.me/avatar.png",
+          "caption": "Muhammad Saqib (Mr Saqib / mrsaqib242) Official Portrait"
+        },
         "publisher": { "@id": "https://www.mrsaqib.me/#person" }
       },
       {
         "@type": "Person",
         "@id": "https://www.mrsaqib.me/#person",
         "name": "Muhammad Saqib",
+        "givenName": "Muhammad",
+        "familyName": "Saqib",
         "alternateName": ["Mr Saqib", "mrsaqib242", "Saqib 242", "Saqib Dev", "Saqib Visuals", "mr_saqib242"],
+        "image": [
+          { "@id": "https://www.mrsaqib.me/#portrait" },
+          "https://www.mrsaqib.me/avatar.png",
+          "https://ik.imagekit.io/mrsaqib/mrsaqib242-img1_yPzIc8MWvY.png"
+        ],
         "telephone": "+923478936242",
         "email": "mrsaqib242242@gmail.com",
-        "jobTitle": "Cyber Security Expert, AI Systems Architect & Full-Stack App Developer",
+        "jobTitle": "Full-Stack Next.js App Architect, Heavy Backend Engineer, Technical SEO & Cyber Security Expert",
         "url": "https://www.mrsaqib.me",
-        "description": "Muhammad Saqib (Mr Saqib) is a full-stack web developer, cyber security specialist, and cross-platform app engineer based in Gojra, Faisalabad, Pakistan.",
+        "mainEntityOfPage": "https://www.mrsaqib.me/",
+        "subjectOf": "https://www.mrsaqib.me/press",
+        "description": "Muhammad Saqib (Mr Saqib / mrsaqib242) is a high-performance Next.js web and mobile app developer, heavy backend architect, technical SEO strategist, cyber security specialist, and Generative AI builder based in Gojra, Faisalabad, Pakistan.",
+        "disambiguatingDescription": "Official profile of Mr Saqib (Muhammad Saqib / mrsaqib242), software architect and founder of Saqib Visuals and Saqib MD Bot from Gojra, Punjab, Pakistan — distinct from other individuals named Saqib.",
         "address": {
           "@type": "PostalAddress",
           "addressLocality": "Gojra",
@@ -106,7 +124,7 @@ export default function MyApp({ Component, pageProps }: AppProps) {
           "https://www.whatsapp.com/channel/0029VbDzLTD1iUxe8Hsv1D0M"
         ],
         "knowsAbout": [
-          "ArtificialIntelligence", "GenerativeAI", "PromptEngineering", "AutonomousAIAgents", "AnswerEngineOptimization",
+          "ArtificialIntelligence", "GenerativeAI", "PromptEngineering", "AutonomousAIAgents", "AnswerEngineOptimization", "TechnicalSEO",
           "CyberSecurity", "ApplicationSecurity", "WebApplicationSecurity", "PenetrationTesting", 
           "ZeroTrustArchitecture", "DatabaseSecurity", "RowLevelSecurity", "Supabase", "PostgreSQL", 
           "NodeJs", "ExpressJs", "RESTfulAPI", "JSONWebToken", "NextJs", "ReactJs", "TypeScript", 
@@ -116,7 +134,9 @@ export default function MyApp({ Component, pageProps }: AppProps) {
       {
         "@type": "ProfessionalService",
         "@id": "https://www.mrsaqib.me/#service",
-        "name": "Mr Saqib Web Development & Local SEO Services",
+        "name": "Mr Saqib Web Development, AI Engineering & Local SEO Services",
+        "image": "https://www.mrsaqib.me/avatar.png",
+        "logo": "https://www.mrsaqib.me/avatar.png",
         "url": "https://www.mrsaqib.me",
         "telephone": "+923478936242",
         "email": "mrsaqib242242@gmail.com",
@@ -169,12 +189,15 @@ export default function MyApp({ Component, pageProps }: AppProps) {
         <link rel="shortcut icon" href="https://ik.imagekit.io/mrsaqib/mrsaqib242-img25_7oG52NZUY.png" />
 
         {/* OpenGraph & WhatsApp Preview */}
+        <link rel="image_src" href="https://www.mrsaqib.me/avatar.png" />
         <meta key="og:type" property="og:type" content="website" />
-        <meta key="og:title" property="og:title" content="Mr Saqib (Saqib 242) | Web Developer & SEO Expert" />
-        <meta key="og:description" property="og:description" content="Transform your digital presence. Muhammad Saqib (mrsaqib242) engineers elite Next.js web apps & custom AI chatbots in Pakistan. Scale globally today." />
+        <meta key="og:title" property="og:title" content="Mr Saqib (Muhammad Saqib / Saqib 242) | Next.js Apps, Heavy Backend, SEO & Cyber Security" />
+        <meta key="og:description" property="og:description" content="Transform your digital presence. Muhammad Saqib (Mr Saqib / mrsaqib242) engineers Next.js web & mobile apps, heavy backends, technical SEO & cyber security in Pakistan." />
         <meta key="og:url" property="og:url" content={canonicalUrl} />
+        <meta property="og:logo" content="https://www.mrsaqib.me/avatar.png" />
         <meta key="og:image" property="og:image" content="https://ik.imagekit.io/mrsaqib/mrsaqib242-img25_7oG52NZUY.png" />
         <meta key="og:image:secure_url" property="og:image:secure_url" content="https://ik.imagekit.io/mrsaqib/mrsaqib242-img25_7oG52NZUY.png" />
+        <meta key="og:image:alt" property="og:image:alt" content="Muhammad Saqib (Mr Saqib / mrsaqib242) — Full-Stack Developer, AI & Cyber Security Expert" />
         <meta key="og:image:type" property="og:image:type" content="image/png" />
         <meta key="og:image:width" property="og:image:width" content="1200" />
         <meta key="og:image:height" property="og:image:height" content="630" />

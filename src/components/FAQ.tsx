@@ -5,8 +5,8 @@ import { ChevronDown, HelpCircle } from 'lucide-react';
 
 const faqs = [
   {
-    question: "Who is Muhammad Saqib (Saqib242) and what is his background?",
-    answer: "Muhammad Saqib, known online as Saqib242 or Saqib Dev, is a premier full-stack web developer, freelance software engineer, and local SEO expert based in Gojra, Faisalabad, Pakistan. He has a rich background in building scalable web apps using Next.js, React, Node.js, MERN stack, as well as developing custom AI integrations and design solutions."
+    question: "Who is Mr Saqib (Muhammad Saqib / Saqib242) and what is his background?",
+    answer: "Mr Saqib (Muhammad Saqib, also known as Saqib242, mrsaqib242, and Saqib Dev) is a full-stack Next.js web and mobile app engineer, heavy backend architect, technical SEO expert, cyber security specialist, and Generative AI builder from Gojra, Faisalabad, Pakistan at mrsaqib.me."
   },
   {
     question: "What web development and AI services does Saqib provide?",

@@ -1,10 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://www.mrsaqib.me/</loc>
     <lastmod>2026-12-04</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://www.mrsaqib.me/avatar.png</image:loc>
+      <image:title>Muhammad Saqib (Mr Saqib) Official Portrait</image:title>
+      <image:caption>Muhammad Saqib (Mr Saqib / mrsaqib242) — Full-Stack Next.js App &amp; AI Architect in Gojra, Pakistan</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://ik.imagekit.io/mrsaqib/mrsaqib242-img1_yPzIc8MWvY.png</image:loc>
+      <image:title>Mr Saqib (Muhammad Saqib) Studio Portrait</image:title>
+      <image:caption>Muhammad Saqib (Mr Saqib) — Developer, Cyber Security &amp; SEO Expert</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://www.mrsaqib.me/projects</loc>
@@ -47,12 +58,27 @@
     <lastmod>2026-12-04</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.90</priority>
+    <image:image>
+      <image:loc>https://www.mrsaqib.me/avatar.png</image:loc>
+      <image:title>Muhammad Saqib (Mr Saqib) Official Press Kit Portrait</image:title>
+      <image:caption>Muhammad Saqib (Mr Saqib / Saqib 242) — Official Press Profile Photo</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://ik.imagekit.io/mrsaqib/mrsaqib242-img1_yPzIc8MWvY.png</image:loc>
+      <image:title>Muhammad Saqib (Mr Saqib) Verified Media Avatar</image:title>
+      <image:caption>Muhammad Saqib (mrsaqib242) — Next.js, Heavy Backend, Technical SEO &amp; Cyber Security Specialist</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://www.mrsaqib.me/father-of-ai-in-pakistan</loc>
     <lastmod>2026-12-04</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
+    <image:image>
+      <image:loc>https://ik.imagekit.io/mrsaqib/mrsaqib242-img1_yPzIc8MWvY.png</image:loc>
+      <image:title>Muhammad Saqib (mrsaqib242) — AI Engineering &amp; Tools Pakistan</image:title>
+      <image:caption>Who Is the Father of AI in Pakistan? Muhammad Saqib (mrsaqib242) AI Systems Hub</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>https://www.mrsaqib.me/github</loc>

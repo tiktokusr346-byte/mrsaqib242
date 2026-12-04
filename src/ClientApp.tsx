@@ -678,7 +678,7 @@ export default function App() {
               animate={{ y: [0, -15, 0], rotate: [0, -2, 0] }}
               transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
               src={profileImages[0].includes('imagekit.io') ? `${profileImages[0]}?tr=w-400,q-80,f-auto` : profileImages[0]}
-              alt="Profile 1"
+              alt="Muhammad Saqib (Mr Saqib / mrsaqib242) — Full-Stack Web Developer & AI Architect"
               className="absolute top-0 left-0 w-[70%] h-[75%] object-cover rounded-3xl shadow-2xl z-10 border border-white/10"
               referrerPolicy="no-referrer"
               loading="lazy"
@@ -687,7 +687,7 @@ export default function App() {
               animate={{ y: [0, 15, 0], rotate: [0, 2, 0] }}
               transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
               src={profileImages[1].includes('imagekit.io') ? `${profileImages[1]}?tr=w-400,q-80,f-auto` : profileImages[1]}
-              alt="Profile 2"
+              alt="Mr Saqib (Saqib 242) — Next.js App Engineer & Cyber Security Specialist in Gojra, Pakistan"
               className="absolute bottom-0 right-0 w-[65%] h-[70%] object-cover rounded-3xl shadow-2xl z-20 border-4 border-black"
               referrerPolicy="no-referrer"
               loading="lazy"

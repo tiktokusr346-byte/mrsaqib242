@@ -23,7 +23,8 @@ import { FaWhatsapp, FaGithub, FaInstagram, FaRobot } from 'react-icons/fa';
 
 const PREVIEW_IMAGE = 'https://ik.imagekit.io/mrsaqib/mrsaqib242-img25_7oG52NZUY.png';
 const AVATAR_IMAGE = 'https://ik.imagekit.io/mrsaqib/mrsaqib242-img1_yPzIc8MWvY.png';
-const LAST_MODIFIED = '2026-11-18';
+const SITE_PORTRAIT = 'https://www.mrsaqib.me/avatar.png';
+const LAST_MODIFIED = '2026-12-04';
 
 const schemaData = [
   {
@@ -75,6 +76,7 @@ const schemaData = [
     email: 'mailto:mrsaqib242242@gmail.com',
     telephone: '+923478936242',
     url: 'https://www.mrsaqib.me',
+    image: [SITE_PORTRAIT, AVATAR_IMAGE],
     address: {
       '@type': 'PostalAddress',
       addressLocality: 'Gojra',
@@ -89,18 +91,26 @@ const schemaData = [
       'Full-Stack Web Development',
       'Next.js & React',
       'TypeScript & Node.js',
+      'Heavy Backend & Database Architecture',
+      'Technical SEO & Answer Engine Optimization (AEO)',
       'Cyber Security & Hardening',
       'Supabase Row Level Security (RLS)',
       'WhatsApp Bot Architecture',
       'Baileys Multi-Device Protocol',
-      'Google Gemini AI Integration',
-      'Answer Engine Optimization (AEO)'
+      'Google Gemini AI Integration'
     ],
     sameAs: [
       'https://github.com/mr-saqib-242',
+      'https://github.com/mrsaqib242',
       'https://github.com/techai342',
       'https://wa.me/923478936242',
       'https://saqibmd.vercel.app',
+      'https://sigmamini.vercel.app',
+      'https://ownweb-theta.vercel.app',
+      'https://webcloner.xo.je',
+      'https://techai1.kesug.com',
+      'https://saqibaichabot.vercel.app',
+      'https://techai3.great-site.net',
       'https://saqibxai.vercel.app',
       'https://instagram.com/mr_saqib242',
       'https://tiktok.com/@mr_saqib_242',
@@ -116,10 +126,10 @@ const schemaData = [
     mainEntity: [
       {
         '@type': 'Question',
-        name: 'Who is Muhammad Saqib (Mr Saqib / Saqib 242)?',
+        name: 'Who is Mr Saqib (Muhammad Saqib / Saqib 242)?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Muhammad Saqib, known online as Mr Saqib, Saqib 242, and Saqib Dev, is a lead full-stack web architect, cyber security developer, and bot engineer based in Gojra, Faisalabad, Punjab, Pakistan. He is the author of Saqib MD Bot and developer of hardened web systems.'
+          text: 'Mr Saqib (Muhammad Saqib, also known as Saqib 242, mrsaqib242, and Saqib Dev) is a high-performance Next.js web and mobile app engineer, heavy backend architect, technical SEO expert, and cyber security specialist based in Gojra, Faisalabad, Punjab, Pakistan at mrsaqib.me.'
         }
       },
       {

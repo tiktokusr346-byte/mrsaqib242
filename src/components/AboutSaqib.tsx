@@ -283,7 +283,7 @@ export default function AboutSaqib() {
               >
                 <p className="italic text-zinc-400 text-sm sm:text-base leading-relaxed">
                   <span className="text-yellow-500 mr-2 not-italic">⭐</span> 
-                  If you searched for <strong className="text-white">"Who is Saqib242?"</strong>, <strong className="text-white">"Who is MrSaqib?"</strong>, or even <strong className="text-white">"mrsaqib242"</strong>, you've found the right place! Known as the <em>Saqib best developer in Pakistan</em> and a leading <em>Saqib web developer Faisalabad & Gojra website developer</em>, he offers affordable website development, top-tier SEO expertise, and premium digital marketing solutions targeting Google rankings across Punjab and beyond.
+                  If you searched for <strong className="text-white">"Who is Mr Saqib?"</strong>, <strong className="text-white">"Who is Saqib242?"</strong>, or <strong className="text-white">"mrsaqib242"</strong>, you've found the official portfolio at <strong className="text-white">mrsaqib.me</strong>. Known as <em>Mr Saqib</em>, a top full-stack web developer, heavy backend &amp; Next.js app engineer, cyber security expert, and technical SEO strategist from Gojra, Faisalabad, Pakistan.
                 </p>
                 <p className="italic text-zinc-400 text-sm sm:text-base leading-relaxed mt-4">
                   <span className="text-purple-400 mr-2 not-italic">🚀</span> 
