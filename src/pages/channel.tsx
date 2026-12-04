@@ -142,45 +142,45 @@ export default function ChannelRedirectPage() {
         <link rel="preload" as="image" href={PREVIEW_IMAGE} />
 
         {/* Primary Search Engine Meta Tags */}
-        <title>Mr Saqib Official WhatsApp Channel | Live Tech Drops & Source Codes</title>
+        <title key="title">Mr Saqib Official WhatsApp Channel | Live Tech Drops & Source Codes</title>
         <meta name="title" content="Mr Saqib Official WhatsApp Channel | Live Tech Drops & Source Codes" />
-        <meta
+        <meta key="description"
           name="description"
           content="Official verified VIP WhatsApp Channel of Muhammad Saqib (Mr Saqib / Saqib 242). Get free source codes, Next.js templates, web tools, cyber security insights, and instant tech drops (03478936242)."
         />
-        <meta
+        <meta key="keywords"
           name="keywords"
           content="Mr Saqib whatsapp channel, saqib whatsapp channel, saqib 242 whatsapp channel, mr saqib channel, join saqib channel, muhammad saqib whatsapp 03478936242, web developer whatsapp channel pakistan, full stack developer whatsapp, tech drops pakistan"
         />
         <meta name="author" content="Muhammad Saqib (Saqib 242)" />
-        <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
-        <link rel="canonical" href="https://www.mrsaqib.me/channel" />
+        <meta key="robots" name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+        <link key="canonical" rel="canonical" href="https://www.mrsaqib.me/channel" />
 
         {/* OpenGraph / WhatsApp Rich Preview Card */}
-        <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://www.mrsaqib.me/channel" />
-        <meta property="og:site_name" content="Mr Saqib Developer Showcase" />
-        <meta property="og:title" content="Join Mr Saqib Official WhatsApp Channel" />
-        <meta
+        <meta key="og:type" property="og:type" content="website" />
+        <meta key="og:url" property="og:url" content="https://www.mrsaqib.me/channel" />
+        <meta key="og:site_name" property="og:site_name" content="Mr Saqib Developer Showcase" />
+        <meta key="og:title" property="og:title" content="Join Mr Saqib Official WhatsApp Channel" />
+        <meta key="og:description"
           property="og:description"
           content="Exclusive full-stack code drops, developer tools, Next.js source codes, and instant tech announcements by Muhammad Saqib (03478936242)."
         />
-        <meta property="og:image" content={PREVIEW_IMAGE} />
-        <meta property="og:image:secure_url" content={PREVIEW_IMAGE} />
+        <meta key="og:image" property="og:image" content={PREVIEW_IMAGE} />
+        <meta key="og:image:secure_url" property="og:image:secure_url" content={PREVIEW_IMAGE} />
         <meta property="og:image:type" content="image/png" />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta property="og:locale" content="en_US" />
 
         {/* Twitter Card */}
-        <meta name="twitter:card" content="summary_large_image" />
+        <meta key="twitter:card" name="twitter:card" content="summary_large_image" />
         <meta name="twitter:url" content="https://www.mrsaqib.me/channel" />
-        <meta name="twitter:title" content="Join Mr Saqib Official WhatsApp Channel" />
-        <meta
+        <meta key="twitter:title" name="twitter:title" content="Join Mr Saqib Official WhatsApp Channel" />
+        <meta key="twitter:description"
           name="twitter:description"
           content="Get instant access to free source code drops, live developer tools, and exclusive tech tutorials by Mr Saqib."
         />
-        <meta name="twitter:image" content={PREVIEW_IMAGE} />
+        <meta key="twitter:image" name="twitter:image" content={PREVIEW_IMAGE} />
         <meta name="twitter:creator" content="@mr_saqib242" />
 
         {/* Favicon & Touch Icons */}

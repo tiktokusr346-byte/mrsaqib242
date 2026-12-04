@@ -131,45 +131,45 @@ export default function InstagramShortRedirectPage() {
         <link rel="preload" as="image" href={PREVIEW_IMAGE} />
 
         {/* Primary Search Engine Meta Tags */}
-        <title>Follow Mr Saqib on Instagram | Saqib Visuals (@mr_saqib242)</title>
+        <title key="title">Follow Mr Saqib on Instagram | Saqib Visuals (@mr_saqib242)</title>
         <meta name="title" content="Follow Mr Saqib on Instagram | Saqib Visuals (@mr_saqib242)" />
-        <meta
+        <meta key="description"
           name="description"
           content="Follow Muhammad Saqib on Instagram (@mr_saqib242). Curated aesthetic UI designs, developer culture, and premium tech visuals."
         />
-        <meta
+        <meta key="keywords"
           name="keywords"
           content="mr saqib instagram, saqib instagram, mr_saqib242, saqib visuals instagram, web developer instagram pakistan"
         />
         <meta name="author" content="Muhammad Saqib (Saqib 242)" />
-        <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
-        <link rel="canonical" href="https://www.mrsaqib.me/instagram" />
+        <meta key="robots" name="robots" content="noindex, follow" />
+        <link key="canonical" rel="canonical" href="https://www.mrsaqib.me/instagram" />
 
         {/* OpenGraph / Social Rich Preview Card */}
-        <meta property="og:type" content="profile" />
-        <meta property="og:url" content="https://www.mrsaqib.me/insta" />
-        <meta property="og:site_name" content="Mr Saqib Developer Showcase" />
-        <meta property="og:title" content="Follow Mr Saqib on Instagram (@mr_saqib242)" />
-        <meta
+        <meta key="og:type" property="og:type" content="profile" />
+        <meta key="og:url" property="og:url" content="https://www.mrsaqib.me/insta" />
+        <meta key="og:site_name" property="og:site_name" content="Mr Saqib Developer Showcase" />
+        <meta key="og:title" property="og:title" content="Follow Mr Saqib on Instagram (@mr_saqib242)" />
+        <meta key="og:description"
           property="og:description"
           content="Aesthetic UI designs, developer workflows, and premium tech visuals by Muhammad Saqib."
         />
-        <meta property="og:image" content={PREVIEW_IMAGE} />
-        <meta property="og:image:secure_url" content={PREVIEW_IMAGE} />
+        <meta key="og:image" property="og:image" content={PREVIEW_IMAGE} />
+        <meta key="og:image:secure_url" property="og:image:secure_url" content={PREVIEW_IMAGE} />
         <meta property="og:image:type" content="image/jpeg" />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta property="og:locale" content="en_US" />
 
         {/* Twitter Card */}
-        <meta name="twitter:card" content="summary_large_image" />
+        <meta key="twitter:card" name="twitter:card" content="summary_large_image" />
         <meta name="twitter:url" content="https://www.mrsaqib.me/insta" />
-        <meta name="twitter:title" content="Follow Mr Saqib on Instagram (@mr_saqib242)" />
-        <meta
+        <meta key="twitter:title" name="twitter:title" content="Follow Mr Saqib on Instagram (@mr_saqib242)" />
+        <meta key="twitter:description"
           name="twitter:description"
           content="Aesthetic UI designs, developer workflows, and premium tech visuals by Muhammad Saqib."
         />
-        <meta name="twitter:image" content={PREVIEW_IMAGE} />
+        <meta key="twitter:image" name="twitter:image" content={PREVIEW_IMAGE} />
         <meta name="twitter:creator" content="@mr_saqib242" />
 
         {/* Favicon & Touch Icons */}

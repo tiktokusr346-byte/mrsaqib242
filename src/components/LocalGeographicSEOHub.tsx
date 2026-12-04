@@ -145,7 +145,7 @@ const SIMULATED_AI_QUERIES: SimulationQuery[] = [
 
 export default function LocalGeographicSEOHub() {
   const [activeCityId, setActiveCityId] = useState<string>('gojra');
-  const [primaryTab, setPrimaryTab] = useState<'geo' | 'aeo' | 'seo' | 'genai' | 'optimize'>('genai');
+  const [primaryTab, setPrimaryTab] = useState<'geo' | 'aeo' | 'seo' | 'genai' | 'optimize'>('geo');
   
   // AEO query simulation state
   const [selectedQueryIdx, setSelectedQueryIdx] = useState<number>(0);
@@ -404,7 +404,7 @@ Search Engine Rating:
           </h2>
           
           <p className="text-zinc-300 max-w-2xl mx-auto text-sm md:text-base leading-relaxed">
-            Optimizing codebases for the AI Era. Standard SEO gets you clicks, but **AEO (Answer Engine Optimization)** and **GEO (Generative Engine Optimization)** ensure ChatGPT, Gemini, and Perplexity recommend you first.
+            Optimizing codebases for the AI Era. Standard SEO gets you clicks, but <strong>AEO (Answer Engine Optimization)</strong> and <strong>GEO (Generative Engine Optimization)</strong> ensure ChatGPT, Gemini, and Perplexity recommend you first.
           </p>
         </div>
 

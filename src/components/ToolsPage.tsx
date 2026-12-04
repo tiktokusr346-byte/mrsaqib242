@@ -124,10 +124,10 @@ export default function ToolsPage({
   const { profile } = useProfileSettings();
   const whatsappLink = profile.whatsapp_url || (profile.phone ? `https://wa.me/${profile.phone.replace(/[^0-9]/g, '')}` : 'https://wa.me/923478936242');
 
-  // Ultra-fast 0ms instant hydration from LocalStorage cache!
-  const [tools, setTools] = useState<ToolItem[]>(() => getLocalTools());
-  const [categories, setCategories] = useState<ToolCategory[]>(() => getLocalCategories());
-  const [settings, setSettings] = useState<ToolPageSettings>(() => getLocalPageSettings());
+  // SSR-safe defaults; hydrate localStorage + DB in useEffect
+  const [tools, setTools] = useState<ToolItem[]>(DEFAULT_TOOLS);
+  const [categories, setCategories] = useState<ToolCategory[]>(DEFAULT_TOOL_CATEGORIES);
+  const [settings, setSettings] = useState<ToolPageSettings>(DEFAULT_TOOL_PAGE_SETTINGS);
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
   
@@ -182,6 +182,13 @@ export default function ToolsPage({
   // Scroll to top and fetch data silently in background on mount
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
+
+    const cachedTools = getLocalTools();
+    const cachedCats = getLocalCategories();
+    const cachedSettings = getLocalPageSettings();
+    if (cachedTools.length > 0) setTools(cachedTools);
+    if (cachedCats.length > 0) setCategories(cachedCats);
+    setSettings(cachedSettings);
     
     let isMounted = true;
     async function loadData() {
@@ -473,15 +480,6 @@ export default function ToolsPage({
       {settings.show_announcement && showAnnouncement && settings.announcement_text && (
         
           <div className="relative z-20 bg-gradient-to-r from-orange-500/20 via-amber-500/10 to-orange-500/20 border-b border-orange-500/20 px-4 py-2.5 backdrop-blur-md overflow-hidden">
-            <style>{`
-              @keyframes marquee {
-                0% { transform: translateX(100%); }
-                100% { transform: translateX(-100%); }
-              }
-              .animate-marquee-slow { animation: marquee 30s linear infinite; }
-              .animate-marquee-normal { animation: marquee 20s linear infinite; }
-              .animate-marquee-fast { animation: marquee 10s linear infinite; }
-            `}</style>
             <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 text-xs">
               <div className="flex items-center gap-2 overflow-hidden flex-1 relative">
                 <span className="shrink-0 flex items-center justify-center w-5 h-5 rounded-full bg-orange-500/30 text-orange-400 z-10 relative">

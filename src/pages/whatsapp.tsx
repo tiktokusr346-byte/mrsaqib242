@@ -171,19 +171,19 @@ export default function WhatsAppRedirectPage() {
         <link rel="preload" as="image" href={PREVIEW_IMAGE} />
 
         {/* Primary Search Engine Meta Tags */}
-        <title>Chat with Mr Saqib on WhatsApp | Direct Contact &amp; Consultation (03478936242)</title>
+        <title key="title">Chat with Mr Saqib on WhatsApp | Direct Contact &amp; Consultation (03478936242)</title>
         <meta name="title" content="Chat with Mr Saqib on WhatsApp | Direct Contact & Consultation (03478936242)" />
-        <meta
+        <meta key="description"
           name="description"
           content="Connect directly with Muhammad Saqib (Mr Saqib / Saqib 242) on WhatsApp (+92 347 8936242). Instant quotes for Next.js web applications, custom tools, cyber security audits, and bespoke software solutions."
         />
-        <meta
+        <meta key="keywords"
           name="keywords"
           content="mr saqib whatsapp, saqib whatsapp, saqib 242 whatsapp, 03478936242 whatsapp, 923478936242, 03478936242, contact mr saqib whatsapp, chat with saqib, muhammad saqib whatsapp chat, whatsapp web developer pakistan, hire developer whatsapp"
         />
         <meta name="author" content="Muhammad Saqib (Saqib 242)" />
-        <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
-        <link rel="canonical" href="https://www.mrsaqib.me/whatsapp" />
+        <meta key="robots" name="robots" content="noindex, follow" />
+        <link key="canonical" rel="canonical" href="https://www.mrsaqib.me/whatsapp" />
 
         {/* Geographic / Regional SEO Tags */}
         <meta name="geo.region" content="PK-PB" />
@@ -192,30 +192,30 @@ export default function WhatsAppRedirectPage() {
         <meta name="ICBM" content="31.1494, 72.6842" />
 
         {/* OpenGraph / WhatsApp Rich Preview Card */}
-        <meta property="og:type" content="profile" />
-        <meta property="og:url" content="https://www.mrsaqib.me/whatsapp" />
-        <meta property="og:site_name" content="Mr Saqib Developer Showcase" />
-        <meta property="og:title" content="Chat with Mr Saqib on WhatsApp (+92 347 8936242)" />
-        <meta
+        <meta key="og:type" property="og:type" content="profile" />
+        <meta key="og:url" property="og:url" content="https://www.mrsaqib.me/whatsapp" />
+        <meta key="og:site_name" property="og:site_name" content="Mr Saqib Developer Showcase" />
+        <meta key="og:title" property="og:title" content="Chat with Mr Saqib on WhatsApp (+92 347 8936242)" />
+        <meta key="og:description"
           property="og:description"
           content="Direct WhatsApp chat with Muhammad Saqib for web development, custom software, security audits, and quick consultations."
         />
-        <meta property="og:image" content={PREVIEW_IMAGE} />
-        <meta property="og:image:secure_url" content={PREVIEW_IMAGE} />
+        <meta key="og:image" property="og:image" content={PREVIEW_IMAGE} />
+        <meta key="og:image:secure_url" property="og:image:secure_url" content={PREVIEW_IMAGE} />
         <meta property="og:image:type" content="image/png" />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta property="og:locale" content="en_US" />
 
         {/* Twitter Card */}
-        <meta name="twitter:card" content="summary_large_image" />
+        <meta key="twitter:card" name="twitter:card" content="summary_large_image" />
         <meta name="twitter:url" content="https://www.mrsaqib.me/whatsapp" />
-        <meta name="twitter:title" content="Chat with Mr Saqib on WhatsApp (+92 347 8936242)" />
-        <meta
+        <meta key="twitter:title" name="twitter:title" content="Chat with Mr Saqib on WhatsApp (+92 347 8936242)" />
+        <meta key="twitter:description"
           name="twitter:description"
           content="Direct WhatsApp chat with Muhammad Saqib for web development, custom software, security audits, and quick consultations."
         />
-        <meta name="twitter:image" content={PREVIEW_IMAGE} />
+        <meta key="twitter:image" name="twitter:image" content={PREVIEW_IMAGE} />
         <meta name="twitter:creator" content="@mr_saqib242" />
 
         {/* Favicon & Touch Icons */}

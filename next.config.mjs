@@ -45,6 +45,16 @@ const nextConfig = {
         destination: '/press',
         permanent: true,
       },
+      {
+        source: '/father-of-ai',
+        destination: '/father-of-ai-in-pakistan',
+        permanent: true,
+      },
+      {
+        source: '/ai-in-pakistan',
+        destination: '/father-of-ai-in-pakistan',
+        permanent: true,
+      },
     ];
   },
 

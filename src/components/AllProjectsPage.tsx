@@ -12,59 +12,10 @@ interface AllProjectsPageProps {
 }
 
 function ProjectCard({ project }: { project: Project; key?: any }) {
-  const [loading, setLoading] = useState(true);
   const { ref, inView } = useInView({
     triggerOnce: true,
     rootMargin: '200px 0px',
   });
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setLoading(false);
-    }, 1000);
-    return () => clearTimeout(timer);
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="bg-zinc-900 border border-white/5 rounded-[1.25rem] overflow-hidden flex flex-col justify-between h-full relative skeleton-shimmer">
-        <div>
-          {/* Top colored accent indicator bar skeleton */}
-          <div className="h-1 bg-zinc-800 w-full animate-pulse" />
-          
-          {/* Iframe Frame Skeleton */}
-          <div className="h-[110px] min-[400px]:h-[140px] sm:h-[200px] md:h-[260px] bg-zinc-950 flex items-center justify-center relative overflow-hidden">
-            {/* Pulsing Core Target icon skeleton */}
-            <div className="w-10 h-10 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center">
-              <Globe size={16} className="text-zinc-700 animate-pulse" />
-            </div>
-          </div>
-          
-          {/* Content Area Skeleton */}
-          <div className="p-3 md:p-6 space-y-3">
-            {/* Tag pills */}
-            <div className="flex gap-1">
-              <div className="h-3.5 bg-zinc-800 rounded w-12 animate-pulse" />
-              <div className="h-3.5 bg-zinc-800 rounded w-16 animate-pulse" />
-            </div>
-            {/* Title */}
-            <div className="h-4 sm:h-5 bg-zinc-800 rounded w-3/4 animate-pulse" />
-            {/* Description lines */}
-            <div className="space-y-1.5 pt-1">
-              <div className="h-3 bg-zinc-800 rounded w-full animate-pulse" />
-              <div className="h-3 bg-zinc-800 rounded w-5/6 animate-pulse" />
-            </div>
-          </div>
-        </div>
-        
-        {/* Bottom Actions Skeleton */}
-        <div className="px-3 pb-3 md:px-6 md:pb-6 pt-1.5 border-t border-white/5 flex items-center justify-between">
-          <div className="h-3 bg-zinc-800 rounded w-20 animate-pulse" />
-          <div className="h-3 bg-zinc-800 rounded w-12 animate-pulse" />
-        </div>
-      </div>
-    );
-  }
 
   return (
     <motion.div
@@ -219,7 +170,6 @@ export default function AllProjectsPage({ onBack }: AllProjectsPageProps) {
 
   return (
     <div className="min-h-screen bg-zinc-950 text-white font-sans selection:bg-white selection:text-black">
-<div className="sr-only"><h2>Elite Next.js Architectures &amp; AI Chatbot Integrations</h2></div>
       {/* Header */}
       <header className="sticky top-0 z-40 bg-zinc-950/80 backdrop-blur-md border-b border-white/5 py-4 px-4 sm:px-6">
         <div className="max-w-7xl mx-auto flex items-center justify-between">

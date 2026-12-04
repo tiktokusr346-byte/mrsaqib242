@@ -132,45 +132,45 @@ export default function TikTokRedirectPage() {
         <link rel="preload" as="image" href={PREVIEW_IMAGE} />
 
         {/* Primary Search Engine Meta Tags */}
-        <title>Mr Saqib Official TikTok Profile | Tech Drops &amp; Coding Tips (@mr_saqib_242)</title>
+        <title key="title">Mr Saqib Official TikTok Profile | Tech Drops &amp; Coding Tips (@mr_saqib_242)</title>
         <meta name="title" content="Mr Saqib Official TikTok Profile | Tech Drops & Coding Tips (@mr_saqib_242)" />
-        <meta
+        <meta key="description"
           name="description"
           content="Follow Muhammad Saqib (Mr Saqib / Saqib 242) on TikTok (@mr_saqib_242). Watch short-form full-stack coding tutorials, Next.js web tricks, and cyber security insights."
         />
-        <meta
+        <meta key="keywords"
           name="keywords"
           content="mr saqib tiktok, saqib tiktok, mr_saqib_242, saqib 242 tiktok, muhammad saqib tiktok, web developer tiktok pakistan, coding tutorials tiktok, tech tips saqib"
         />
         <meta name="author" content="Muhammad Saqib (Saqib 242)" />
-        <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
-        <link rel="canonical" href="https://www.mrsaqib.me/tiktok" />
+        <meta key="robots" name="robots" content="noindex, follow" />
+        <link key="canonical" rel="canonical" href="https://www.mrsaqib.me/tiktok" />
 
         {/* OpenGraph / Social Rich Preview Card */}
-        <meta property="og:type" content="profile" />
-        <meta property="og:url" content="https://www.mrsaqib.me/tiktok" />
-        <meta property="og:site_name" content="Mr Saqib Developer Showcase" />
-        <meta property="og:title" content="Follow Mr Saqib on TikTok (@mr_saqib_242)" />
-        <meta
+        <meta key="og:type" property="og:type" content="profile" />
+        <meta key="og:url" property="og:url" content="https://www.mrsaqib.me/tiktok" />
+        <meta key="og:site_name" property="og:site_name" content="Mr Saqib Developer Showcase" />
+        <meta key="og:title" property="og:title" content="Follow Mr Saqib on TikTok (@mr_saqib_242)" />
+        <meta key="og:description"
           property="og:description"
           content="Watch viral web development clips, coding hacks, and AI demonstrations by Muhammad Saqib."
         />
-        <meta property="og:image" content={PREVIEW_IMAGE} />
-        <meta property="og:image:secure_url" content={PREVIEW_IMAGE} />
+        <meta key="og:image" property="og:image" content={PREVIEW_IMAGE} />
+        <meta key="og:image:secure_url" property="og:image:secure_url" content={PREVIEW_IMAGE} />
         <meta property="og:image:type" content="image/png" />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta property="og:locale" content="en_US" />
 
         {/* Twitter Card */}
-        <meta name="twitter:card" content="summary_large_image" />
+        <meta key="twitter:card" name="twitter:card" content="summary_large_image" />
         <meta name="twitter:url" content="https://www.mrsaqib.me/tiktok" />
-        <meta name="twitter:title" content="Follow Mr Saqib on TikTok (@mr_saqib_242)" />
-        <meta
+        <meta key="twitter:title" name="twitter:title" content="Follow Mr Saqib on TikTok (@mr_saqib_242)" />
+        <meta key="twitter:description"
           name="twitter:description"
           content="Watch viral web development clips, coding hacks, and AI demonstrations by Muhammad Saqib."
         />
-        <meta name="twitter:image" content={PREVIEW_IMAGE} />
+        <meta key="twitter:image" name="twitter:image" content={PREVIEW_IMAGE} />
         <meta name="twitter:creator" content="@mr_saqib242" />
 
         {/* Structured Schema.org JSON-LD */}

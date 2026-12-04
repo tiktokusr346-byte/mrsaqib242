@@ -350,7 +350,7 @@ export default function ToolsRoute() {
           content="mr saqib tool, mr saqib tools, saqib tool, saqib tools, mr saqib, saqib 242 tools, saqib dev tools, saqib developer utilities, free online tools pakistan, ai tools mr saqib, web utilities saqib, saqib visual tools, online developer tools pakistan, web tools faisalabad, seo tools gojra, 03478936242" 
         />
         <meta name="author" content="Muhammad Saqib (Saqib 242)" />
-        <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+        <meta key="robots" name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
         <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
         <meta name="bingbot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
         <meta name="rating" content="general" />

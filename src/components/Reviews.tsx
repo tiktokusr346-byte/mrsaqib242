@@ -16,19 +16,19 @@ const INITIAL_REVIEWS: Review[] = [
     name: 'Ali Khan',
     rating: 5,
     text: 'Amazing web development courses! SAQIB really knows how to explain complex AI and programming topics simply.',
-    date: new Date(Date.now() - 86400000 * 2).toISOString(),
+    date: '2026-11-18T10:00:00.000Z',
   },
   {
     id: '2',
     name: 'Sarah Ahmed',
     rating: 5,
     text: 'The hacks and premium tools absolutely changed my workflow. Highly recommended portfolio.',
-    date: new Date(Date.now() - 86400000 * 5).toISOString(),
+    date: '2026-11-15T10:00:00.000Z',
   }
 ];
 
 export default function Reviews() {
-  const [reviews, setReviews] = useState<Review[]>([]);
+  const [reviews, setReviews] = useState<Review[]>(INITIAL_REVIEWS);
   const [name, setName] = useState('');
   const [text, setText] = useState('');
   const [rating, setRating] = useState(5);
@@ -202,8 +202,8 @@ export default function Reviews() {
                     <div>
                       <h4 className="text-white font-bold">{review.name}</h4>
                       <p className="text-xs text-zinc-400">
-                        {new Date(review.date).toLocaleDateString(undefined, { 
-                          year: 'numeric', month: 'short', day: 'numeric' 
+                        {new Date(review.date).toLocaleDateString('en-US', { 
+                          year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC'
                         })}
                       </p>
                     </div>

@@ -131,45 +131,45 @@ export default function FacebookShortRedirectPage() {
         <link rel="preload" as="image" href={PREVIEW_IMAGE} />
 
         {/* Primary Search Engine Meta Tags */}
-        <title>Muhammad Saqib Official Facebook | Web Development &amp; Tech Updates</title>
+        <title key="title">Muhammad Saqib Official Facebook | Web Development &amp; Tech Updates</title>
         <meta name="title" content="Muhammad Saqib Official Facebook | Web Development & Tech Updates" />
-        <meta
+        <meta key="description"
           name="description"
           content="Follow Muhammad Saqib on Facebook. Insights on modern web architecture, Next.js optimization, and digital engineering."
         />
-        <meta
+        <meta key="keywords"
           name="keywords"
           content="mr saqib facebook, saqib facebook, saqib visuals facebook, web developer facebook pakistan, muhammad saqib"
         />
         <meta name="author" content="Muhammad Saqib (Saqib 242)" />
-        <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
-        <link rel="canonical" href="https://www.mrsaqib.me/facebook" />
+        <meta key="robots" name="robots" content="noindex, follow" />
+        <link key="canonical" rel="canonical" href="https://www.mrsaqib.me/facebook" />
 
         {/* OpenGraph / Social Rich Preview Card */}
-        <meta property="og:type" content="profile" />
-        <meta property="og:url" content="https://www.mrsaqib.me/fb" />
-        <meta property="og:site_name" content="Mr Saqib Developer Showcase" />
-        <meta property="og:title" content="Muhammad Saqib on Facebook | Official Profile" />
-        <meta
+        <meta key="og:type" property="og:type" content="profile" />
+        <meta key="og:url" property="og:url" content="https://www.mrsaqib.me/fb" />
+        <meta key="og:site_name" property="og:site_name" content="Mr Saqib Developer Showcase" />
+        <meta key="og:title" property="og:title" content="Muhammad Saqib on Facebook | Official Profile" />
+        <meta key="og:description"
           property="og:description"
           content="Connect with Muhammad Saqib on Facebook for technology updates and software engineering collaborations."
         />
-        <meta property="og:image" content={PREVIEW_IMAGE} />
-        <meta property="og:image:secure_url" content={PREVIEW_IMAGE} />
+        <meta key="og:image" property="og:image" content={PREVIEW_IMAGE} />
+        <meta key="og:image:secure_url" property="og:image:secure_url" content={PREVIEW_IMAGE} />
         <meta property="og:image:type" content="image/jpeg" />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta property="og:locale" content="en_US" />
 
         {/* Twitter Card */}
-        <meta name="twitter:card" content="summary_large_image" />
+        <meta key="twitter:card" name="twitter:card" content="summary_large_image" />
         <meta name="twitter:url" content="https://www.mrsaqib.me/fb" />
-        <meta name="twitter:title" content="Muhammad Saqib on Facebook | Official Profile" />
-        <meta
+        <meta key="twitter:title" name="twitter:title" content="Muhammad Saqib on Facebook | Official Profile" />
+        <meta key="twitter:description"
           name="twitter:description"
           content="Connect with Muhammad Saqib on Facebook for technology updates and software engineering collaborations."
         />
-        <meta name="twitter:image" content={PREVIEW_IMAGE} />
+        <meta key="twitter:image" name="twitter:image" content={PREVIEW_IMAGE} />
         <meta name="twitter:creator" content="@mr_saqib242" />
 
         {/* Favicon & Touch Icons */}

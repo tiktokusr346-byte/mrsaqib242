@@ -98,11 +98,15 @@ const schemaData = [
     ],
     sameAs: [
       'https://github.com/mr-saqib-242',
+      'https://github.com/techai342',
       'https://wa.me/923478936242',
       'https://saqibmd.vercel.app',
+      'https://saqibxai.vercel.app',
       'https://instagram.com/mr_saqib242',
       'https://tiktok.com/@mr_saqib_242',
-      'https://t.me/mrsaqib242'
+      'https://www.facebook.com/profile.php?id=100085188689033',
+      'https://t.me/mrsaqib242',
+      'https://www.whatsapp.com/channel/0029VbDzLTD1iUxe8Hsv1D0M'
     ]
   },
   {
@@ -166,19 +170,21 @@ export default function PressKitPage() {
   return (
     <div className="min-h-screen bg-[#07070a] text-slate-100 font-sans selection:bg-cyan-500/30 selection:text-cyan-200">
       <Head>
-        <title>Press Kit &amp; Verified Brand Facts | Muhammad Saqib (Mr Saqib / Saqib 242)</title>
+        <title key="title">Press Kit &amp; Verified Brand Facts | Muhammad Saqib (Mr Saqib / Saqib 242)</title>
         <meta name="title" content="Press Kit & Verified Brand Facts | Muhammad Saqib (Mr Saqib / Saqib 242)" />
         <meta
+          key="description"
           name="description"
           content="Approved biographical bios, verified brand facts, identity disambiguation, and asset links for Muhammad Saqib (Mr Saqib / Saqib 242), lead full-stack developer from Gojra, Pakistan."
         />
         <meta
+          key="keywords"
           name="keywords"
           content="muhammad saqib, mr saqib, saqib 242, saqib dev, mrsaqib242, saqib visuals, saqib bot, saqib md, developer gojra, web architect faisalabad, cyber security pakistan, who is muhammad saqib, mr saqib press kit, saqib fact sheet"
         />
         <meta name="author" content="Muhammad Saqib" />
-        <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
-        <link rel="canonical" href="https://www.mrsaqib.me/press" />
+        <meta key="robots" name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+        <link key="canonical" rel="canonical" href="https://www.mrsaqib.me/press" />
 
         {/* Geographic Tags */}
         <meta name="geo.region" content="PK-PB" />
@@ -187,29 +193,29 @@ export default function PressKitPage() {
         <meta name="ICBM" content="31.1494, 72.6842" />
 
         {/* OpenGraph Card */}
-        <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://www.mrsaqib.me/press" />
-        <meta property="og:site_name" content="Mr Saqib (Saqib 242) Verified Desk" />
-        <meta property="og:title" content="Press Kit & Verified Brand Facts | Muhammad Saqib (Mr Saqib / Saqib 242)" />
-        <meta
+        <meta key="og:type" property="og:type" content="website" />
+        <meta key="og:url" property="og:url" content="https://www.mrsaqib.me/press" />
+        <meta key="og:site_name" property="og:site_name" content="Mr Saqib (Saqib 242) Verified Desk" />
+        <meta key="og:title" property="og:title" content="Press Kit & Verified Brand Facts | Muhammad Saqib (Mr Saqib / Saqib 242)" />
+        <meta key="og:description"
           property="og:description"
           content="Approved bios, verified brand facts, project notes and asset links for Muhammad Saqib (Mr Saqib / Saqib 242), full-stack web architect from Gojra, Pakistan."
         />
-        <meta property="og:image" content={PREVIEW_IMAGE} />
-        <meta property="og:image:secure_url" content={PREVIEW_IMAGE} />
+        <meta key="og:image" property="og:image" content={PREVIEW_IMAGE} />
+        <meta key="og:image:secure_url" property="og:image:secure_url" content={PREVIEW_IMAGE} />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta property="og:locale" content="en_US" />
 
         {/* Twitter Card */}
-        <meta name="twitter:card" content="summary_large_image" />
+        <meta key="twitter:card" name="twitter:card" content="summary_large_image" />
         <meta name="twitter:url" content="https://www.mrsaqib.me/press" />
-        <meta name="twitter:title" content="Press Kit & Verified Brand Facts | Muhammad Saqib (Mr Saqib / Saqib 242)" />
-        <meta
+        <meta key="twitter:title" name="twitter:title" content="Press Kit & Verified Brand Facts | Muhammad Saqib (Mr Saqib / Saqib 242)" />
+        <meta key="twitter:description"
           name="twitter:description"
           content="Approved bios, verified brand facts, and identity disambiguation for Muhammad Saqib (Saqib 242)."
         />
-        <meta name="twitter:image" content={PREVIEW_IMAGE} />
+        <meta key="twitter:image" name="twitter:image" content={PREVIEW_IMAGE} />
 
         {/* Schema.org Structured Data */}
         <script
@@ -230,6 +236,7 @@ export default function PressKitPage() {
               <ShieldCheck className="w-3.5 h-3.5 inline" /> Primary Verified Source
             </span>
             <Link href="/" className="hover:text-white transition-colors">Portfolio</Link>
+            <Link href="/father-of-ai-in-pakistan" className="hover:text-cyan-400 transition-colors">AI Pakistan</Link>
             <Link href="/bot" className="hover:text-cyan-400 transition-colors">Saqib MD</Link>
             <Link href="/contact" className="hover:text-white transition-colors">Contact</Link>
           </div>
@@ -570,6 +577,7 @@ export default function PressKitPage() {
           <div className="flex items-center gap-4">
             <Link href="/" className="hover:text-zinc-300">Home</Link>
             <Link href="/press" className="text-cyan-400 font-bold">Press Kit</Link>
+            <Link href="/father-of-ai-in-pakistan" className="hover:text-zinc-300">Father of AI PK</Link>
             <Link href="/bot" className="hover:text-zinc-300">Saqib MD</Link>
             <Link href="/tools" className="hover:text-zinc-300">Tools</Link>
             <Link href="/contact" className="hover:text-zinc-300">Contact</Link>

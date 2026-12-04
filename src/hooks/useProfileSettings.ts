@@ -6,22 +6,21 @@ import {
 } from '../lib/profileSettingsService';
 
 export function useProfileSettings() {
-  const [profile, setProfile] = useState<ProfileSettings>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const cached = localStorage.getItem('saqib_profile_settings_cache');
-        if (cached) return { ...DEFAULT_PROFILE_SETTINGS, ...JSON.parse(cached) };
-      } catch (e) {
-        // fallback
-      }
-    }
-    return DEFAULT_PROFILE_SETTINGS;
-  });
+  const [profile, setProfile] = useState<ProfileSettings>(DEFAULT_PROFILE_SETTINGS);
 
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let isMounted = true;
+
+    try {
+      const cached = localStorage.getItem('saqib_profile_settings_cache');
+      if (cached) {
+        setProfile({ ...DEFAULT_PROFILE_SETTINGS, ...JSON.parse(cached) });
+      }
+    } catch (e) {
+      // fallback
+    }
 
     async function load() {
       try {

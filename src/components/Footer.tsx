@@ -111,6 +111,10 @@ export default function Footer() {
         <Link href="/tools" className="hover:text-white transition-colors" title="Mr Saqib Tools (mr saqib tool) | Free Developer Utilities OS">Mr Saqib Tools</Link>
         <span className="text-zinc-700 hidden sm:inline">•</span>
         <Link href="/contact" className="hover:text-white transition-colors" title="Mr Saqib Contacts &amp; Hire Developer">Mr Saqib Contacts</Link>
+        <span className="text-zinc-700 hidden sm:inline">•</span>
+        <Link href="/press" className="hover:text-white transition-colors" title="Muhammad Saqib Official Press Kit &amp; Verified Facts">Press Kit</Link>
+        <span className="text-zinc-700 hidden sm:inline">•</span>
+        <Link href="/father-of-ai-in-pakistan" className="hover:text-white transition-colors" title="Who Is the Father of AI in Pakistan? Research Guide">Father of AI in Pakistan</Link>
       </nav>
 
       <div className="mt-8 text-zinc-500 text-xs font-bold tracking-[0.2em] uppercase relative z-10 flex flex-wrap items-center justify-center gap-2">

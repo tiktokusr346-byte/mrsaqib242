@@ -309,13 +309,15 @@ export default function GitHubShortPage() {
         <link rel="preconnect" href="https://github.com" crossOrigin="anonymous" />
         <link rel="preload" as="image" href={PREVIEW_IMAGE} />
 
-        <title>Mr Saqib GitHub (@mr-saqib-242) | Official Developer Profile &amp; Repositories</title>
+        <title key="title">Mr Saqib GitHub (@mr-saqib-242) | Official Developer Profile &amp; Repositories</title>
         <meta name="title" content="Mr Saqib GitHub (@mr-saqib-242) | Official Developer Profile & Repositories" />
         <meta
+          key="description"
           name="description"
           content="Official GitHub profile of Muhammad Saqib (@mr-saqib-242). Explore verified open-source software, full-stack Next.js production codebases, and cyber security tools."
         />
-        <link rel="canonical" href="https://www.mrsaqib.me/gh" />
+        <meta key="robots" name="robots" content="noindex, follow" />
+        <link key="canonical" rel="canonical" href="https://www.mrsaqib.me/github" />
 
         <script
           type="application/ld+json"

@@ -4,10 +4,13 @@ interface SEOProps {
   title: string;
   description: string;
   keywords?: string;
+  enabled?: boolean;
 }
 
-export function useSEO({ title, description, keywords }: SEOProps) {
+export function useSEO({ title, description, keywords, enabled = true }: SEOProps) {
   useEffect(() => {
+    if (!enabled) return;
+
     // Update title
     document.title = title;
 
@@ -30,5 +33,5 @@ export function useSEO({ title, description, keywords }: SEOProps) {
       }
       metaKeywords.setAttribute('content', keywords);
     }
-  }, [title, description, keywords]);
+  }, [title, description, keywords, enabled]);
 }

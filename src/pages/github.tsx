@@ -341,45 +341,45 @@ export default function GitHubPage() {
         <link rel="preload" as="image" href={PREVIEW_IMAGE} />
 
         {/* Primary Search Engine Meta Tags */}
-        <title>Mr Saqib GitHub (@mr-saqib-242) | Official Developer Profile &amp; Repositories</title>
+        <title key="title">Mr Saqib GitHub (@mr-saqib-242) | Official Developer Profile &amp; Repositories</title>
         <meta name="title" content="Mr Saqib GitHub (@mr-saqib-242) | Official Developer Profile & Repositories" />
-        <meta
+        <meta key="description"
           name="description"
           content="Official GitHub profile of Muhammad Saqib (@mr-saqib-242). Explore verified open-source software, full-stack Next.js production codebases, and cyber security tools."
         />
-        <meta
+        <meta key="keywords"
           name="keywords"
           content="mr saqib github, mr-saqib-242, saqib github, mr saqib gh, saqib dev github, muhammad saqib github, github.com/mr-saqib-242, saqib 242 github, mrsaqib242, open source developer pakistan, full stack engineer github, nextjs developer github"
         />
         <meta name="author" content="Muhammad Saqib (Saqib 242)" />
-        <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
-        <link rel="canonical" href="https://www.mrsaqib.me/github" />
+        <meta key="robots" name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+        <link key="canonical" rel="canonical" href="https://www.mrsaqib.me/github" />
 
         {/* OpenGraph / Social Rich Preview Card */}
-        <meta property="og:type" content="profile" />
-        <meta property="og:url" content="https://www.mrsaqib.me/github" />
-        <meta property="og:site_name" content="Mr Saqib Developer Showcase" />
-        <meta property="og:title" content="Mr Saqib GitHub (@mr-saqib-242) | Official Developer Profile & Repositories" />
-        <meta
+        <meta key="og:type" property="og:type" content="profile" />
+        <meta key="og:url" property="og:url" content="https://www.mrsaqib.me/github" />
+        <meta key="og:site_name" property="og:site_name" content="Mr Saqib Developer Showcase" />
+        <meta key="og:title" property="og:title" content="Mr Saqib GitHub (@mr-saqib-242) | Official Developer Profile & Repositories" />
+        <meta key="og:description"
           property="og:description"
           content="Official GitHub profile of Muhammad Saqib (@mr-saqib-242). Explore verified open-source software, Next.js production codebases, and developer tools."
         />
-        <meta property="og:image" content={PREVIEW_IMAGE} />
-        <meta property="og:image:secure_url" content={PREVIEW_IMAGE} />
+        <meta key="og:image" property="og:image" content={PREVIEW_IMAGE} />
+        <meta key="og:image:secure_url" property="og:image:secure_url" content={PREVIEW_IMAGE} />
         <meta property="og:image:type" content="image/png" />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta property="og:locale" content="en_US" />
 
         {/* Twitter Card */}
-        <meta name="twitter:card" content="summary_large_image" />
+        <meta key="twitter:card" name="twitter:card" content="summary_large_image" />
         <meta name="twitter:url" content="https://www.mrsaqib.me/github" />
-        <meta name="twitter:title" content="Mr Saqib GitHub (@mr-saqib-242) | Official Developer Profile & Repositories" />
-        <meta
+        <meta key="twitter:title" name="twitter:title" content="Mr Saqib GitHub (@mr-saqib-242) | Official Developer Profile & Repositories" />
+        <meta key="twitter:description"
           name="twitter:description"
           content="Official GitHub profile of Muhammad Saqib (@mr-saqib-242). Explore verified open-source software, Next.js production codebases, and developer tools."
         />
-        <meta name="twitter:image" content={PREVIEW_IMAGE} />
+        <meta key="twitter:image" name="twitter:image" content={PREVIEW_IMAGE} />
         <meta name="twitter:creator" content="@mr_saqib242" />
 
         {/* Structured Schema.org JSON-LD */}

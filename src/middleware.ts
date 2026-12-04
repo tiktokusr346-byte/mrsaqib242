@@ -4,6 +4,18 @@ import type { NextRequest } from 'next/server';
 export function middleware(request: NextRequest) {
   const userAgent = request.headers.get('user-agent') || '';
   const pathname = request.nextUrl.pathname;
+  const rawHost = request.headers.get('x-forwarded-host') || request.headers.get('host') || request.nextUrl.hostname || '';
+  const host = rawHost.split(',')[0].split(':')[0].trim().toLowerCase();
+
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // LAYER -2: CANONICAL DOMAIN CONSOLIDATION
+  // Permanently redirect duplicate vercel.app domain to www.mrsaqib.me
+  // (Exclude /api/ routes so CORS/POST webhook calls never break on redirect)
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  if (host === 'mrsaqib242.vercel.app' && !pathname.startsWith('/api/')) {
+    const canonicalTarget = new URL(pathname + request.nextUrl.search, 'https://www.mrsaqib.me');
+    return NextResponse.redirect(canonicalTarget, 308);
+  }
 
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   // LAYER -1: ALWAYS ALLOW STATIC ASSETS & PUBLIC SEO FILES
@@ -13,6 +25,7 @@ export function middleware(request: NextRequest) {
     pathname === '/robots.txt' ||
     pathname === '/sitemap.xml' ||
     pathname === '/llms.txt' ||
+    pathname === '/llms-full.txt' ||
     pathname === '/version.json' ||
     pathname === '/favicon.ico' ||
     pathname === '/favicon.png' ||
@@ -52,16 +65,8 @@ export function middleware(request: NextRequest) {
   // social bots, and AI agents so SEO & indexing are 100% flawless.
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   const searchEngineRegex = /(googlebot|google-inspectiontool|googleother|google-extended|googleweblight|adsbot-google|mediapartners-google|feedfetcher-google|apis-google|bingbot|bingpreview|msnbot|adidxbot|microsoft-inspectiontool|slurp|duckduckbot|baiduspider|yandexbot|sogou|exabot|applebot|facebookexternalhit|facebot|twitterbot|linkedinbot|whatsapp|telegrambot|discordbot|pinterest|slackbot|skypeuripreview|vkshare|redditbot|gptbot|chatgpt|claudebot|claude-web|perplexitybot|anthropic|cohere|lighthouse|chrome-lighthouse|screaming\s*frog|ahrefsbot|semrushbot)/i;
+  const socialPreviewRegex = /(facebookexternalhit|facebot|twitterbot|linkedinbot|whatsapp|telegrambot|discordbot|pinterest|slackbot|skypeuripreview|vkshare|redditbot)/i;
 
-  if (searchEngineRegex.test(userAgent)) {
-    return NextResponse.next();
-  }
-
-  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  // LAYER 1.5: ULTRA-FAST EDGE REDIRECTS (< 2ms) FOR SOCIAL HUBS & CHANNELS
-  // Real human visitors get instantaneous 308 redirect (< 2ms) to the target app/profile.
-  // Bots / preview scrapers above bypassed this to get full OpenGraph cards & JSON-LD!
-  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   const SOCIAL_REDIRECTS: Record<string, string> = {
     '/channel': 'https://www.whatsapp.com/channel/0029VbDzLTD1iUxe8Hsv1D0M',
     '/whatsapp': 'https://wa.me/923478936242',
@@ -79,6 +84,20 @@ export function middleware(request: NextRequest) {
     '/tg': 'https://t.me/mrsaqib242',
     '/tele': 'https://t.me/mrsaqib242',
   };
+
+  const isSocialRedirectRoute = Boolean(SOCIAL_REDIRECTS[pathname]);
+  const isChannelRoute = pathname === '/channel';
+
+  if (searchEngineRegex.test(userAgent)) {
+    // Allow crawlers everywhere except thin external social redirects (where only social preview bots need 200 OG cards)
+    if (!isSocialRedirectRoute || isChannelRoute || socialPreviewRegex.test(userAgent)) {
+      const botRes = NextResponse.next();
+      if (host.endsWith('.vercel.app') || pathname.startsWith('/api/')) {
+        botRes.headers.set('X-Robots-Tag', 'noindex, nofollow');
+      }
+      return botRes;
+    }
+  }
 
   const COOKIE_MAP: Record<string, string> = {
     '/channel': 'ms_channel_url',
@@ -165,11 +184,14 @@ Admin: Saqib242\x1b[0m
       sameSite: 'lax'
     });
   }
+  if (host.endsWith('.vercel.app') || pathname.startsWith('/api/')) {
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  }
   return response;
 }
 
 export const config = {
   // Apply to all routes except Next.js static files and images
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|favicon.png|robots.txt|sitemap.xml|llms.txt|version.json).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|favicon.png|robots.txt|sitemap.xml|llms.txt|llms-full.txt|version.json).*)'],
 };
 
