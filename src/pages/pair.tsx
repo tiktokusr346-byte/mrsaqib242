@@ -209,20 +209,18 @@ export default function PairPage() {
       setActiveRef(resolved);
       document.cookie = `sigma_ref=${encodeURIComponent(resolved)}; path=/; max-age=604800; SameSite=Lax`;
       try { window.localStorage.setItem('sigma_ref', resolved); } catch {}
-      if (fromUrl) {
-        const deviceId = getOrCreateClientDeviceId();
-        const browserFp = getClientBrowserFingerprint();
-        fetch('/api/referral/open', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            ref: resolved,
-            deviceId,
-            browserFp,
-            landingPath: window.location.pathname
-          })
-        }).catch(() => {});
-      }
+      const deviceId = getOrCreateClientDeviceId();
+      const browserFp = getClientBrowserFingerprint();
+      fetch('/api/referral/open', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ref: resolved,
+          deviceId,
+          browserFp,
+          landingPath: fromUrl ? window.location.pathname : '/bot'
+        })
+      }).catch(() => {});
 
       // Auto-verify any pending/recent paired number stored in this browser (zero manual click needed)
       try {
@@ -415,7 +413,7 @@ export default function PairPage() {
               setIsConnected(true);
               const label = pairedEngine === 'mini' ? 'SIGMA MD Mini Bot' : 'MR SAQIB MD';
               addLog(`🎉 Connected! ${label} is online for +${pairedNumber}!`, 'success');
-              verifyConnectedReferral(pairedNumber, pairedEngine, String(data.clusterNode || polledNodeUrl));
+              await verifyConnectedReferral(pairedNumber, pairedEngine, String(data.clusterNode || polledNodeUrl), true);
               if (pollTimerRef.current) clearInterval(pollTimerRef.current);
               return;
             }
@@ -745,6 +743,9 @@ export default function PairPage() {
     if (botEngine === 'mini') {
       const miniTarget = getTargetMiniNode();
       activeMiniNodeRef.current = miniTarget.url;
+      if (cleanRef.length >= 3 && cleanRef.length <= 24) {
+        void capturePrePairSnapshot(cleanInput, 'mini', cleanRef, miniTarget.url);
+      }
       addLog(`⚡ Dispatching direct Mini pairing request to ${miniTarget.name}...`, 'info');
 
       let finalMiniCode: string | null = null;
@@ -844,8 +845,13 @@ export default function PairPage() {
         const formatted = clean.length === 8 ? `${clean.slice(0, 4)}-${clean.slice(4)}` : finalMiniCode;
         setRawCode(clean);
         setPairingCode(formatted);
-        if (cleanRef.length >= 3 && cleanRef.length <= 24 && activeMiniNodeRef.current) {
-          capturePrePairSnapshot(cleanInput, 'mini', cleanRef, activeMiniNodeRef.current);
+        if (
+          cleanRef.length >= 3 &&
+          cleanRef.length <= 24 &&
+          activeMiniNodeRef.current &&
+          (!pairTokenRef.current || activeMiniNodeRef.current !== miniTarget.url)
+        ) {
+          void capturePrePairSnapshot(cleanInput, 'mini', cleanRef, activeMiniNodeRef.current);
         }
         addLog(`🔑 [${resolvedMiniNodeLabel}] Pairing Code Generated: ${formatted}`, 'success');
         if (typeof window !== 'undefined') {
@@ -862,6 +868,9 @@ export default function PairPage() {
 
     const target = getTargetNode();
     activeNodeRef.current = target.url;
+    if (cleanRef.length >= 3 && cleanRef.length <= 24) {
+      void capturePrePairSnapshot(cleanInput, 'main', cleanRef, target.url);
+    }
     addLog(`⚡ Dispatching pairing request to ${target.name}...`, 'info');
 
     let finalCode: string | null = null;
@@ -936,8 +945,13 @@ export default function PairPage() {
       const clean = finalCode.replace(/[^A-Za-z0-9]/g, '');
       const formatted = clean.length === 8 ? `${clean.slice(0, 4)}-${clean.slice(4)}` : finalCode;
       setPairingCode(formatted);
-      if (cleanRef.length >= 3 && cleanRef.length <= 24 && activeNodeRef.current) {
-        capturePrePairSnapshot(cleanInput, 'main', cleanRef, activeNodeRef.current);
+      if (
+        cleanRef.length >= 3 &&
+        cleanRef.length <= 24 &&
+        activeNodeRef.current &&
+        (!pairTokenRef.current || activeNodeRef.current !== target.url)
+      ) {
+        void capturePrePairSnapshot(cleanInput, 'main', cleanRef, activeNodeRef.current);
       }
       addLog(`🔑 [${successfulNode.short}] Pairing Code Generated: ${formatted}`, 'success');
       if (typeof window !== 'undefined') {

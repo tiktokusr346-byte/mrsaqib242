@@ -293,7 +293,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         code: formatCode(clean),
         rawCode: clean,
         number: String(portalJson.number || number),
-        botName: 'SIGMA MD'
+        botName: 'SIGMA MD',
+        ...(portalJson.clusterNode ? { clusterNode: String(portalJson.clusterNode) } : {})
       });
     }
 

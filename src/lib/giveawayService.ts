@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import type { IncomingMessage, ServerResponse } from 'http';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { supabaseAdmin, isSupabaseAdminConfigured } from './supabaseServer';
 
@@ -228,7 +229,10 @@ export function verifyPairSnapshotToken(token: unknown): PairSnapshotPayload | n
   }
 }
 
-export function extractClientIp(req: NextApiRequest): string {
+type ReqLike = Pick<IncomingMessage, 'headers' | 'socket'>;
+type ResLike = Pick<ServerResponse, 'getHeader' | 'setHeader'>;
+
+export function extractClientIp(req: ReqLike): string {
   const xff = req.headers['x-forwarded-for'];
   const raw = Array.isArray(xff)
     ? xff[0]
@@ -251,7 +255,7 @@ export function sanitizeBrowserFp(raw: unknown): string {
   return '';
 }
 
-export function parseCookieValue(req: NextApiRequest, cookieName: string): string {
+export function parseCookieValue(req: ReqLike, cookieName: string): string {
   const header = req.headers.cookie || '';
   if (!header) return '';
   const pairs = header.split(';');
@@ -266,7 +270,7 @@ export function parseCookieValue(req: NextApiRequest, cookieName: string): strin
   return '';
 }
 
-export function setCookieHeader(res: NextApiResponse, cookieStr: string): void {
+export function setCookieHeader(res: ResLike, cookieStr: string): void {
   const existing = res.getHeader('Set-Cookie');
   if (!existing) {
     res.setHeader('Set-Cookie', cookieStr);
@@ -278,8 +282,8 @@ export function setCookieHeader(res: NextApiResponse, cookieStr: string): void {
 }
 
 export function resolveVisitorIdentity(
-  req: NextApiRequest,
-  res: NextApiResponse,
+  req: ReqLike,
+  res: ResLike,
   opts?: { bodyDeviceId?: unknown; bodyBrowserFp?: unknown; issueCookieIfMissing?: boolean }
 ): VisitorIdentity {
   const ip = extractClientIp(req);
@@ -521,6 +525,10 @@ export async function findParticipantByIdentity(
     }
   }
 
+  if (identity.browserFp) {
+    return { participant: null, schemaReady: true };
+  }
+
   const { data, error } = await supabaseAdmin
     .from('giveaway_participants')
     .select('*')
@@ -710,10 +718,15 @@ export async function recordReferralOpen(
     );
     if (!owner) return { recorded: false, reason: 'participant_not_found' };
 
-    if (
-      owner.ip_hash === visitor.ipHash ||
-      owner.device_id === visitor.deviceId
-    ) {
+    const sameDevice =
+      owner.device_id === visitor.deviceId ||
+      (visitor.candidateDeviceIds || []).includes(owner.device_id);
+    const sameBrowserSameIp =
+      Boolean(visitor.browserFp) &&
+      owner.ip_hash === visitor.ipHash &&
+      owner.browser_fp === visitor.browserFp;
+    const bareIpMatch = !visitor.browserFp && owner.ip_hash === visitor.ipHash;
+    if (sameDevice || sameBrowserSameIp || bareIpMatch) {
       return { recorded: false, reason: 'self_open_blocked', username };
     }
 
@@ -756,10 +769,15 @@ export async function recordReferralOpen(
     return { recorded: false, reason: 'participant_not_found' };
   }
 
-  if (
-    owner.ip_hash === visitor.ipHash ||
-    owner.device_id === visitor.deviceId
-  ) {
+  const sameDevice =
+    owner.device_id === visitor.deviceId ||
+    (visitor.candidateDeviceIds || []).includes(owner.device_id);
+  const sameBrowserSameIp =
+    Boolean(visitor.browserFp) &&
+    owner.ip_hash === visitor.ipHash &&
+    owner.browser_fp === visitor.browserFp;
+  const bareIpMatch = !visitor.browserFp && owner.ip_hash === visitor.ipHash;
+  if (sameDevice || sameBrowserSameIp || bareIpMatch) {
     return { recorded: false, reason: 'self_open_blocked', username };
   }
 

@@ -4,6 +4,13 @@ import Link from 'next/link';
 import { useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { ArrowRight, Gift } from 'lucide-react';
+import {
+  recordReferralOpen,
+  resolveVisitorIdentity,
+  setCookieHeader
+} from '../../lib/giveawayService';
+
+const PREVIEW_BOT_UA_RE = /whatsapp|facebookexternalhit|facebot|telegrambot|twitterbot|discordbot|slackbot|googlebot|bingbot|linkedinbot|applebot|petalbot/i;
 
 export const getServerSideProps: GetServerSideProps = async (context) => {
   const raw = String(context.params?.username || '')
@@ -29,7 +36,19 @@ export const getServerSideProps: GetServerSideProps = async (context) => {
     'SameSite=Lax'
   ];
   if (isProd) cookieParts.push('Secure');
-  context.res.setHeader('Set-Cookie', cookieParts.join('; '));
+  setCookieHeader(context.res, cookieParts.join('; '));
+
+  const ua = String(context.req.headers['user-agent'] || '');
+  if (!PREVIEW_BOT_UA_RE.test(ua)) {
+    try {
+      const identity = resolveVisitorIdentity(context.req, context.res, {
+        issueCookieIfMissing: true
+      });
+      await recordReferralOpen(raw, identity, `/r/${raw}`).catch(() => {});
+    } catch {
+      // Non-blocking server-side open capture
+    }
+  }
 
   return {
     redirect: {

@@ -35,11 +35,15 @@ async function checkNodeLiveStatus(nodeUrl: string, phone: string, timeoutMs = 3
   }
 }
 
+export const config = {
+  maxDuration: 30
+};
+
 async function findConnectedNodeInPool(
   nodes: string[],
   phone: string,
-  batchSize = 25,
-  timeoutMs = 3000
+  batchSize = 80,
+  timeoutMs = 2400
 ): Promise<string | null> {
   for (let i = 0; i < nodes.length; i += batchSize) {
     const chunk = nodes.slice(i, i + batchSize);
@@ -138,14 +142,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const primaryPool = (requestedBotType === 'mini' ? MINI_CLUSTER_URLS : MAIN_CLUSTER_NODES).filter(
         (u) => u !== primaryNode
       );
-      confirmedNode = await findConnectedNodeInPool(primaryPool, cleanPhone, 25, 3000);
+      confirmedNode = await findConnectedNodeInPool(primaryPool, cleanPhone, 80, 2400);
     }
 
     // Cross-cluster fallback: if user paired on Mini while Main was selected (or vice versa)
     if (!confirmedNode && scanAll) {
       const secondaryType: 'main' | 'mini' = requestedBotType === 'mini' ? 'main' : 'mini';
       const secondaryPool = secondaryType === 'mini' ? MINI_CLUSTER_URLS : MAIN_CLUSTER_NODES;
-      const secondaryHit = await findConnectedNodeInPool(secondaryPool, cleanPhone, 25, 3000);
+      const secondaryHit = await findConnectedNodeInPool(secondaryPool, cleanPhone, 80, 2400);
       if (secondaryHit) {
         confirmedNode = secondaryHit;
         detectedBotType = secondaryType;
