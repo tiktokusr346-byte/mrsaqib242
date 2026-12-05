@@ -5,6 +5,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { supabaseAdmin, isSupabaseAdminConfigured } from './supabaseServer';
 
 export const GIVEAWAY_DEVICE_COOKIE = 'saqib_ref_did';
+export const GIVEAWAY_BROWSER_COOKIE = 'saqib_ref_bid';
 export const DEFAULT_CONFIG_ID = 'active';
 
 const RESERVED_USERNAMES = new Set([
@@ -94,6 +95,7 @@ export interface GiveawaySummary {
 export interface VisitorIdentity {
   ipHash: string;
   deviceId: string;
+  candidateDeviceIds: string[];
   browserFp: string;
   userAgentHash: string;
   isNewDeviceCookie: boolean;
@@ -119,7 +121,7 @@ function createDefaultConfig(): GiveawayConfig {
     rules_text: 'Zero signup required. One username per IP & device. Self-opens and duplicate hits are automatically blocked.',
     is_active: true,
     starts_at: new Date(now).toISOString(),
-    ends_at: new Date(now + 7 * 24 * 60 * 60 * 1000).toISOString(),
+    ends_at: new Date(now + (3 * 24 + 23) * 60 * 60 * 1000).toISOString(),
     updated_at: new Date(now).toISOString()
   };
 }
@@ -242,12 +244,15 @@ export function resolveVisitorIdentity(
   const userAgentHash = hashIdentifier(ua, 'ua');
 
   const cookieDevice = sanitizeDeviceId(parseCookieValue(req, GIVEAWAY_DEVICE_COOKIE));
+  const browserCookieDevice = sanitizeDeviceId(parseCookieValue(req, GIVEAWAY_BROWSER_COOKIE));
   const headerDevice = sanitizeDeviceId(req.headers['x-device-id'] || opts?.bodyDeviceId);
-  let deviceId = cookieDevice || headerDevice;
+  const candidateDeviceIds = Array.from(new Set([headerDevice, cookieDevice, browserCookieDevice].filter(Boolean)));
+  let deviceId = headerDevice || cookieDevice || browserCookieDevice;
   let isNewDeviceCookie = false;
 
   if (!deviceId) {
     deviceId = crypto.randomBytes(16).toString('hex');
+    candidateDeviceIds.push(deviceId);
     isNewDeviceCookie = true;
   }
 
@@ -270,6 +275,7 @@ export function resolveVisitorIdentity(
   return {
     ipHash,
     deviceId,
+    candidateDeviceIds,
     browserFp,
     userAgentHash,
     isNewDeviceCookie
@@ -396,47 +402,90 @@ export async function getGiveawayConfig(): Promise<{
 
 export async function findParticipantByIdentity(
   roundNumber: number,
-  identity: Pick<VisitorIdentity, 'ipHash' | 'deviceId' | 'browserFp'>
+  identity: Pick<VisitorIdentity, 'ipHash' | 'deviceId' | 'browserFp'> & { candidateDeviceIds?: string[] }
 ): Promise<{ participant: GiveawayParticipant | null; schemaReady: boolean }> {
+  const deviceIds = Array.from(
+    new Set([...(identity.candidateDeviceIds || []), identity.deviceId].map(sanitizeDeviceId).filter(Boolean))
+  );
+
   if (!isSupabaseAdminConfigured()) {
     const store = readDevStore();
-    const match = store.participants.find(
-      (p) =>
-        p.round_number === roundNumber &&
-        (p.device_id === identity.deviceId ||
-          p.ip_hash === identity.ipHash ||
-          (Boolean(identity.browserFp) && p.browser_fp === identity.browserFp))
+    const byDevice = store.participants.find(
+      (p) => p.round_number === roundNumber && deviceIds.includes(p.device_id)
     );
-    return { participant: match || null, schemaReady: false };
+    if (byDevice) return { participant: byDevice, schemaReady: false };
+
+    const byIpAndFp = identity.browserFp
+      ? store.participants.find(
+          (p) =>
+            p.round_number === roundNumber &&
+            p.ip_hash === identity.ipHash &&
+            p.browser_fp === identity.browserFp
+        )
+      : undefined;
+    if (byIpAndFp) return { participant: byIpAndFp, schemaReady: false };
+
+    const byIp = store.participants.find(
+      (p) => p.round_number === roundNumber && p.ip_hash === identity.ipHash
+    );
+    return { participant: byIp || null, schemaReady: false };
   }
 
-  // Primary match by device_id, then ip_hash, then browser_fp
-  const filters = [
-    `device_id.eq.${identity.deviceId}`,
-    `ip_hash.eq.${identity.ipHash}`,
-    ...(identity.browserFp ? [`browser_fp.eq.${identity.browserFp}`] : [])
-  ].join(',');
+  // Priority 1: Exact Browser / Device ID match so shared CG-NAT mobile IPs never shadow a user's own session
+  if (deviceIds.length > 0) {
+    const { data: deviceRows, error: deviceErr } = await supabaseAdmin
+      .from('giveaway_participants')
+      .select('*')
+      .eq('round_number', roundNumber)
+      .in('device_id', deviceIds)
+      .order('created_at', { ascending: true })
+      .limit(1);
+
+    if (deviceErr) {
+      if (canUseDevStoreFallback(deviceErr)) {
+        const store = readDevStore();
+        const match = store.participants.find(
+          (p) =>
+            p.round_number === roundNumber &&
+            (deviceIds.includes(p.device_id) ||
+              p.ip_hash === identity.ipHash ||
+              (Boolean(identity.browserFp) && p.browser_fp === identity.browserFp))
+        );
+        return { participant: match || null, schemaReady: false };
+      }
+      return { participant: null, schemaReady: !isMissingTableError(deviceErr) };
+    }
+
+    if (Array.isArray(deviceRows) && deviceRows.length > 0) {
+      return { participant: deviceRows[0] as GiveawayParticipant, schemaReady: true };
+    }
+  }
+
+  // Priority 2: Fallback to IP + Browser Fingerprint combo, then IP hash
+  if (identity.browserFp) {
+    const { data: comboRows } = await supabaseAdmin
+      .from('giveaway_participants')
+      .select('*')
+      .eq('round_number', roundNumber)
+      .eq('ip_hash', identity.ipHash)
+      .eq('browser_fp', identity.browserFp)
+      .order('created_at', { ascending: true })
+      .limit(1);
+
+    if (Array.isArray(comboRows) && comboRows.length > 0) {
+      return { participant: comboRows[0] as GiveawayParticipant, schemaReady: true };
+    }
+  }
 
   const { data, error } = await supabaseAdmin
     .from('giveaway_participants')
     .select('*')
     .eq('round_number', roundNumber)
-    .or(filters)
+    .eq('ip_hash', identity.ipHash)
     .order('created_at', { ascending: true })
     .limit(1);
 
   if (error) {
-    if (canUseDevStoreFallback(error)) {
-      const store = readDevStore();
-      const match = store.participants.find(
-        (p) =>
-          p.round_number === roundNumber &&
-          (p.device_id === identity.deviceId ||
-            p.ip_hash === identity.ipHash ||
-            (Boolean(identity.browserFp) && p.browser_fp === identity.browserFp))
-      );
-      return { participant: match || null, schemaReady: false };
-    }
     return { participant: null, schemaReady: !isMissingTableError(error) };
   }
 
@@ -619,8 +668,7 @@ export async function recordReferralOpen(
 
     if (
       owner.ip_hash === visitor.ipHash ||
-      owner.device_id === visitor.deviceId ||
-      (visitor.browserFp && owner.browser_fp === visitor.browserFp)
+      owner.device_id === visitor.deviceId
     ) {
       return { recorded: false, reason: 'self_open_blocked', username };
     }
@@ -666,8 +714,7 @@ export async function recordReferralOpen(
 
   if (
     owner.ip_hash === visitor.ipHash ||
-    owner.device_id === visitor.deviceId ||
-    (visitor.browserFp && owner.browser_fp === visitor.browserFp)
+    owner.device_id === visitor.deviceId
   ) {
     return { recorded: false, reason: 'self_open_blocked', username };
   }
@@ -1125,13 +1172,13 @@ export async function setParticipantBanStatus(
   return { success: true };
 }
 
-export async function startNextGiveawayRound(daysDuration = 7): Promise<{
+export async function startNextGiveawayRound(daysDuration = 4): Promise<{
   success: boolean;
   config?: GiveawayConfig;
   error?: string;
 }> {
   const { config, schemaReady, usingDevFallback } = await getGiveawayConfig();
-  const safeDays = Math.min(Math.max(Number(daysDuration) || 7, 1), 90);
+  const safeDays = Math.min(Math.max(Number(daysDuration) || 4, 1), 90);
   const now = Date.now();
 
   const nextConfig: GiveawayConfig = {

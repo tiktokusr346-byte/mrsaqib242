@@ -2,8 +2,10 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import {
   findParticipantByIdentity,
   getGiveawayConfig,
+  GIVEAWAY_DEVICE_COOKIE,
   isUsernameAvailable,
-  resolveVisitorIdentity
+  resolveVisitorIdentity,
+  setCookieHeader
 } from '../../../lib/giveawayService';
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -23,6 +25,20 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     const { config, schemaReady, usingDevFallback } = await getGiveawayConfig();
     const { participant } = await findParticipantByIdentity(config.round_number, identity);
+    const canonicalDeviceId = participant?.device_id || identity.deviceId;
+
+    if (participant?.device_id && participant.device_id !== identity.deviceId) {
+      const isProd = process.env.NODE_ENV === 'production';
+      const flags = [
+        `${GIVEAWAY_DEVICE_COOKIE}=${encodeURIComponent(canonicalDeviceId)}`,
+        'Path=/',
+        'HttpOnly',
+        'SameSite=Lax',
+        `Max-Age=${365 * 24 * 60 * 60}`
+      ];
+      if (isProd) flags.push('Secure');
+      setCookieHeader(res, flags.join('; '));
+    }
 
     let checkResult: {
       valid: boolean;
@@ -38,7 +54,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(200).json({
       success: true,
       claimed: Boolean(participant),
-      deviceId: identity.deviceId,
+      deviceId: canonicalDeviceId,
       schemaReady,
       usingDevFallback,
       config: {

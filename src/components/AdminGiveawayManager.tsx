@@ -70,7 +70,7 @@ export default function AdminGiveawayManager({ onNotify }: AdminGiveawayManagerP
     rules_text: 'Zero signup required. One username per IP & device. Self-opens and duplicate hits are automatically blocked.',
     is_active: true,
     starts_at: new Date().toISOString(),
-    ends_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
+    ends_at: new Date(Date.now() + (3 * 24 + 23) * 60 * 60 * 1000).toISOString()
   });
 
   const [endsAtInput, setEndsAtInput] = useState('');
@@ -178,9 +178,9 @@ export default function AdminGiveawayManager({ onNotify }: AdminGiveawayManagerP
   };
 
   const handleStartNextRound = async () => {
-    const daysInput = window.prompt('Start next giveaway round? Duration in days:', '7');
+    const daysInput = window.prompt('Start next giveaway round? Duration in days (4 displays ~3d 23h):', '4');
     if (!daysInput) return;
-    const days = Math.min(Math.max(Number(daysInput) || 7, 1), 90);
+    const days = Math.min(Math.max(Number(daysInput) || 4, 1), 90);
 
     try {
       const res = await fetch('/api/admin/giveaway', {

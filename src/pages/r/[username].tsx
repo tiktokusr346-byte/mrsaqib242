@@ -1,91 +1,76 @@
-import React, { useEffect, useState } from 'react';
+import type { GetServerSideProps } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
+import { useEffect } from 'react';
 import { useRouter } from 'next/router';
-import { Gift, ArrowRight, Sparkles } from 'lucide-react';
-import {
-  getClientBrowserFingerprint,
-  getOrCreateClientDeviceId
-} from '../../lib/visitorFingerprint';
+import { ArrowRight, Gift } from 'lucide-react';
+
+export const getServerSideProps: GetServerSideProps = async (context) => {
+  const raw = String(context.params?.username || '')
+    .trim()
+    .toLowerCase()
+    .replace(/^@+/, '')
+    .replace(/[^a-z0-9_-]/g, '');
+
+  if (!raw || raw.length < 3 || raw.length > 24) {
+    return {
+      redirect: {
+        destination: '/referral',
+        permanent: false
+      }
+    };
+  }
+
+  const isProd = process.env.NODE_ENV === 'production';
+  const cookieParts = [
+    `sigma_ref=${encodeURIComponent(raw)}`,
+    'Path=/',
+    'Max-Age=604800',
+    'SameSite=Lax'
+  ];
+  if (isProd) cookieParts.push('Secure');
+  context.res.setHeader('Set-Cookie', cookieParts.join('; '));
+
+  return {
+    redirect: {
+      destination: `/bot?ref=${encodeURIComponent(raw)}`,
+      permanent: false
+    }
+  };
+};
 
 export default function ReferralRedirectPage() {
   const router = useRouter();
-  const [resolvedRef, setResolvedRef] = useState('');
+  const cleanRef = String(router.query.username || '')
+    .trim()
+    .toLowerCase()
+    .replace(/^@+/, '')
+    .replace(/[^a-z0-9_-]/g, '');
+  const targetHref = cleanRef ? `/bot?ref=${encodeURIComponent(cleanRef)}` : '/bot';
 
   useEffect(() => {
     if (!router.isReady) return;
-    const raw = String(router.query.username || '')
-      .trim()
-      .toLowerCase()
-      .replace(/^@+/, '')
-      .replace(/[^a-z0-9_-]/g, '');
-
-    if (!raw || raw.length < 3) {
-      router.replace('/referral');
-      return;
-    }
-
-    setResolvedRef(raw);
-    document.cookie = `sigma_ref=${encodeURIComponent(raw)}; path=/; max-age=604800; SameSite=Lax`;
-    try {
-      window.localStorage.setItem('sigma_ref', raw);
-    } catch {}
-
-    const deviceId = getOrCreateClientDeviceId();
-    const browserFp = getClientBrowserFingerprint();
-
-    fetch('/api/referral/open', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        ref: raw,
-        deviceId,
-        browserFp,
-        landingPath: `/r/${raw}`
-      })
-    })
-      .catch(() => null)
-      .finally(() => {
-        router.replace(`/bot?ref=${encodeURIComponent(raw)}`);
-      });
-  }, [router]);
-
-  const targetHref = resolvedRef ? `/bot?ref=${encodeURIComponent(resolvedRef)}` : '/bot';
+    router.replace(targetHref);
+  }, [router, targetHref]);
 
   return (
     <div className="min-h-screen bg-[#ecfdf5] text-slate-900 flex items-center justify-center p-4">
       <Head>
-        <title key="title">Saqib Bot Invite · Connecting Referral</title>
+        <title key="title">Free 24/7 WhatsApp Bot · Saqib MD</title>
         <meta key="robots" name="robots" content="noindex, follow" />
       </Head>
-
-      <main className="max-w-md w-full bg-white/90 backdrop-blur-xl rounded-3xl p-6 shadow-xl border border-emerald-200 text-center space-y-4">
-        <div className="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-md">
-          <Gift size={26} />
+      <main className="max-w-sm w-full bg-white/90 rounded-2xl p-5 shadow-md border border-emerald-200 text-center space-y-3">
+        <div className="w-11 h-11 mx-auto rounded-2xl bg-emerald-600 text-white flex items-center justify-center">
+          <Gift size={20} />
         </div>
-        <h1 className="text-xl font-black text-slate-900">
-          {resolvedRef ? `Invited by @${resolvedRef}` : 'Opening Saqib Bot Giveaway...'}
-        </h1>
-        <p className="text-xs text-slate-600 leading-relaxed">
-          Redirecting you to the official Saqib Bot pairing portal (Main 49-Node + Mini 74-Node Cloud) with your giveaway referral attached.
-        </p>
-
-        <div className="pt-2 flex flex-col gap-2.5">
-          <Link
-            href={targetHref}
-            className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs inline-flex items-center justify-center gap-2"
-          >
-            <Sparkles size={14} />
-            Continue to Saqib Bot Pairing
-            <ArrowRight size={14} />
-          </Link>
-          <Link
-            href="/referral"
-            className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs"
-          >
-            View Giveaway Leaderboard
-          </Link>
-        </div>
+        <p className="text-sm font-bold text-slate-800">Opening WhatsApp Bot Pairing...</p>
+        <Link
+          href={targetHref}
+          className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs inline-flex items-center justify-center gap-1.5"
+        >
+          <span>Open Pairing Site</span>
+          <ArrowRight size={14} />
+        </Link>
       </main>
     </div>
   );

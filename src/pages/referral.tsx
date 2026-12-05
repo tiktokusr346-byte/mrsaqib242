@@ -23,7 +23,9 @@ import {
 import {
   getClientBrowserFingerprint,
   getOrCreateClientDeviceId,
-  persistClientDeviceId
+  persistCachedReferralSession,
+  persistClientDeviceId,
+  readCachedReferralSession
 } from '../lib/visitorFingerprint';
 
 interface GiveawayConfigDTO {
@@ -94,7 +96,7 @@ export default function ReferralGiveawayPage() {
     rulesText: 'Zero signup required. One username per IP & device. Self-opens and duplicate hits are automatically blocked.',
     isActive: true,
     startsAt: '',
-    endsAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
+    endsAt: new Date(Date.now() + (3 * 24 + 23) * 60 * 60 * 1000).toISOString()
   });
 
   const [summary, setSummary] = useState<SummaryDTO>({
@@ -121,8 +123,7 @@ export default function ReferralGiveawayPage() {
   const [countdownLabel, setCountdownLabel] = useState('Loading timer...');
   const recordedOpenRef = useRef(false);
 
-  const loadIdentityAndConfig = useCallback(async (did: string, bfp: string) => {
-    setLoadingMe(true);
+  const loadIdentityAndConfig = useCallback(async (did: string, bfp: string): Promise<string> => {
     try {
       const qs = new URLSearchParams();
       if (did) qs.set('deviceId', did);
@@ -130,18 +131,31 @@ export default function ReferralGiveawayPage() {
       const res = await fetch(`/api/referral/me?${qs.toString()}`, { cache: 'no-store' });
       const data = await res.json();
       if (res.ok && data.success) {
-        if (data.deviceId) {
-          persistClientDeviceId(data.deviceId);
-          setDeviceId(data.deviceId);
+        const resolvedDid = data.deviceId || did;
+        if (resolvedDid) {
+          persistClientDeviceId(resolvedDid);
+          setDeviceId(resolvedDid);
         }
         if (data.config) setConfig(data.config);
-        setParticipant(data.participant || null);
+        if (data.participant) {
+          setParticipant(data.participant);
+          persistCachedReferralSession({
+            roundNumber: data.config?.roundNumber || 1,
+            deviceId: resolvedDid,
+            participant: data.participant
+          });
+        } else {
+          setParticipant(null);
+          persistCachedReferralSession(null);
+        }
+        return resolvedDid;
       }
     } catch {
-      // Fail quietly on transient network hiccup
+      // Keep cached session if offline/transient hiccup
     } finally {
       setLoadingMe(false);
     }
+    return did;
   }, []);
 
   const loadLeaderboard = useCallback(async (did: string, bfp: string, search = '') => {
@@ -166,14 +180,28 @@ export default function ReferralGiveawayPage() {
     }
   }, []);
 
-  // Boot device ID + browser fingerprint + fetch identity & leaderboard
+  // Boot device ID + browser fingerprint + instant cached login + live refresh
   useEffect(() => {
-    const did = getOrCreateClientDeviceId();
+    let did = getOrCreateClientDeviceId();
     const bfp = getClientBrowserFingerprint();
+    const cached = readCachedReferralSession();
+    if (cached && cached.participant) {
+      if (!did && cached.deviceId) {
+        did = cached.deviceId;
+        persistClientDeviceId(did);
+      }
+      setParticipant(cached.participant);
+      setLoadingMe(false);
+    } else {
+      setLoadingMe(true);
+    }
     setDeviceId(did);
     setBrowserFp(bfp);
-    loadIdentityAndConfig(did, bfp);
-    loadLeaderboard(did, bfp, '');
+
+    (async () => {
+      const canonicalDid = await loadIdentityAndConfig(did, bfp);
+      await loadLeaderboard(canonicalDid || did, bfp, '');
+    })();
   }, [loadIdentityAndConfig, loadLeaderboard]);
 
   // Capture ?ref= on /referral directly and track open
@@ -279,12 +307,18 @@ export default function ReferralGiveawayPage() {
         setClaimError(data.error || 'Could not claim username.');
         return;
       }
+      const nextDid = data.deviceId || deviceId;
       if (data.deviceId) {
         persistClientDeviceId(data.deviceId);
         setDeviceId(data.deviceId);
       }
       setParticipant(data.participant);
-      await loadLeaderboard(data.deviceId || deviceId, browserFp, searchQuery);
+      persistCachedReferralSession({
+        roundNumber: config.roundNumber,
+        deviceId: nextDid,
+        participant: data.participant
+      });
+      await loadLeaderboard(nextDid, browserFp, searchQuery);
     } catch {
       setClaimError('Network error while claiming username. Please try again.');
     } finally {
@@ -314,9 +348,9 @@ export default function ReferralGiveawayPage() {
 
   const whatsappShareUrl = useMemo(() => {
     if (!participant) return '#';
-    const msg = `Connect your WhatsApp with Saqib Bot (24/7 Main & Mini Cloud) using my link:\n${shareShortUrl}\n\n#SaqibBot #MrSaqibMD`;
+    const msg = `Connect your WhatsApp with Saqib Bot (24/7 Main & Mini Cloud) using my direct link:\n${sharePairUrl}\n\n#SaqibBot #WhatsAppBot`;
     return `https://wa.me/?text=${encodeURIComponent(msg)}`;
-  }, [participant, shareShortUrl]);
+  }, [participant, sharePairUrl]);
 
   const referralSchema = {
     '@context': 'https://schema.org',
@@ -368,7 +402,7 @@ export default function ReferralGiveawayPage() {
         <meta key="twitter:card" name="twitter:card" content="summary_large_image" />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(referralSchema) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(referralSchema).replace(/</g, '\\u003c') }}
         />
       </Head>
 
@@ -406,13 +440,13 @@ export default function ReferralGiveawayPage() {
             </div>
           </div>
 
-          <nav aria-label="Primary Navigation" className="flex items-center gap-2 flex-wrap justify-end w-full sm:w-auto">
+          <nav aria-label="Primary Navigation" className="flex items-center gap-2 flex-wrap justify-start sm:justify-end w-full sm:w-auto">
             <Link
               href="/bot"
-              className="px-3.5 py-2 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r from-emerald-600 to-teal-500 hover:opacity-95 shadow-sm flex items-center gap-1.5"
+              className="px-3.5 py-2 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r from-emerald-600 to-teal-500 hover:opacity-95 shadow-sm inline-flex items-center gap-1.5"
             >
               <Sparkles size={14} />
-              Pair Saqib Bot
+              WhatsApp Bot
             </Link>
             <Link
               href="/saqib-bot"
@@ -430,14 +464,14 @@ export default function ReferralGiveawayPage() {
         </header>
 
         {/* Giveaway Hero & Prize Banner */}
-        <section className="bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 text-white rounded-3xl p-5 sm:p-7 shadow-xl border border-emerald-500/30 relative overflow-hidden">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <section className="bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 text-white rounded-3xl p-4 sm:p-7 shadow-xl border border-emerald-500/30 relative overflow-hidden">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-5">
             <div className="space-y-2.5 max-w-2xl">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wider">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[10.5px] sm:text-[11px] font-extrabold uppercase tracking-wider">
                 <Trophy size={13} />
                 <span>Prize: {config.prizeText}</span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-black tracking-tight leading-tight">
+              <h1 className="text-xl sm:text-3xl font-black tracking-tight leading-tight">
                 {config.title}
               </h1>
               <p className="text-xs sm:text-sm text-emerald-100/85 leading-relaxed">
@@ -445,7 +479,7 @@ export default function ReferralGiveawayPage() {
               </p>
             </div>
 
-            <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/15 min-w-[210px] text-center lg:text-right shrink-0">
+            <div className="bg-white/10 backdrop-blur-md rounded-2xl p-3.5 sm:p-4 border border-white/15 w-full lg:w-auto lg:min-w-[220px] text-center lg:text-right shrink-0">
               <div className="flex items-center justify-center lg:justify-end gap-1.5 text-[11px] font-bold text-emerald-300 uppercase tracking-wider">
                 <Clock size={13} />
                 <span>{config.isActive ? 'Giveaway Countdown' : 'Status'}</span>
@@ -454,37 +488,42 @@ export default function ReferralGiveawayPage() {
                 {config.isActive ? countdownLabel : 'Paused'}
               </p>
               <p className="text-[11px] text-emerald-200/75 mt-1">
-                1 Username / IP &amp; Device
+                Auto-Logged In via Browser ID
               </p>
             </div>
           </div>
         </section>
 
         {/* Zero-Signup Username Claim OR Active Share Card */}
-        <section className="bg-white/85 backdrop-blur-xl rounded-3xl p-5 sm:p-6 shadow-md border border-emerald-200/80">
+        <section className="bg-white/85 backdrop-blur-xl rounded-3xl p-4 sm:p-6 shadow-md border border-emerald-200/80">
           {loadingMe ? (
             <div className="py-8 text-center text-sm font-semibold text-slate-500 flex items-center justify-center gap-2">
               <RefreshCw size={16} className="animate-spin text-emerald-600" />
-              Checking your device &amp; IP identity...
+              Checking your Browser ID &amp; profile...
             </div>
           ) : participant ? (
-            <div className="space-y-5">
+            <div className="space-y-4 sm:space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-emerald-100">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 border border-emerald-300 flex items-center justify-center font-black text-lg">
+                <div className="flex items-start sm:items-center gap-3">
+                  <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-emerald-100 text-emerald-700 border border-emerald-300 flex items-center justify-center font-black text-base sm:text-lg shrink-0">
                     #{myRank || '-'}
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h2 className="text-lg sm:text-xl font-black text-slate-900">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                      <h2 className="text-lg sm:text-xl font-black text-slate-900 break-all">
                         @{participant.username}
                       </h2>
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-[11px] font-extrabold">
-                        <ShieldCheck size={12} /> Device Verified
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10.5px] sm:text-[11px] font-extrabold">
+                        <ShieldCheck size={12} /> Browser ID Logged In
                       </span>
+                      {deviceId && (
+                        <span className="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-[10px] font-mono text-slate-600">
+                          ID: {deviceId.slice(0, 8)}…
+                        </span>
+                      )}
                     </div>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Your identity is automatically remembered on this browser, device &amp; IP — no login needed.
+                    <p className="text-[11.5px] sm:text-xs text-slate-500 mt-1">
+                      Saved to your Browser ID — har baar wapas aane par aapki details aur live stats khud show hongi.
                     </p>
                   </div>
                 </div>
@@ -497,75 +536,75 @@ export default function ReferralGiveawayPage() {
                 )}
               </div>
 
-              {/* Personal Score Row */}
-              <div className="grid grid-cols-3 gap-3">
-                <div className="p-3.5 rounded-2xl bg-sky-50/80 border border-sky-200/70">
-                  <p className="text-[11px] font-bold text-sky-700 uppercase">Link Opens</p>
-                  <p className="text-2xl font-black text-slate-900 mt-0.5">{participant.opensCount}</p>
+              {/* Personal Score Row (Mobile-Tuned 3 Cols) */}
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                <div className="p-2.5 sm:p-3.5 rounded-2xl bg-sky-50/80 border border-sky-200/70">
+                  <p className="text-[9.5px] sm:text-[11px] font-bold text-sky-700 uppercase leading-tight">Link Opens</p>
+                  <p className="text-lg sm:text-2xl font-black text-slate-900 mt-0.5">{participant.opensCount}</p>
                 </div>
-                <div className="p-3.5 rounded-2xl bg-emerald-50/80 border border-emerald-200/80">
-                  <p className="text-[11px] font-bold text-emerald-700 uppercase">Verified Pairs</p>
-                  <p className="text-2xl font-black text-emerald-700 mt-0.5">{participant.verifiedReferralsCount}</p>
+                <div className="p-2.5 sm:p-3.5 rounded-2xl bg-emerald-50/80 border border-emerald-200/80">
+                  <p className="text-[9.5px] sm:text-[11px] font-bold text-emerald-700 uppercase leading-tight">Verified Pairs</p>
+                  <p className="text-lg sm:text-2xl font-black text-emerald-700 mt-0.5">{participant.verifiedReferralsCount}</p>
                 </div>
-                <div className="p-3.5 rounded-2xl bg-teal-50/80 border border-teal-200/80">
-                  <p className="text-[11px] font-bold text-teal-700 uppercase">Live Connected</p>
-                  <p className="text-2xl font-black text-teal-700 mt-0.5 flex items-center gap-1.5">
+                <div className="p-2.5 sm:p-3.5 rounded-2xl bg-teal-50/80 border border-teal-200/80">
+                  <p className="text-[9.5px] sm:text-[11px] font-bold text-teal-700 uppercase leading-tight">Live Connected</p>
+                  <p className="text-lg sm:text-2xl font-black text-teal-700 mt-0.5 flex items-center gap-1.5">
                     {participant.liveConnectedCount}
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                   </p>
                 </div>
               </div>
 
-              {/* Shareable Links */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                  <div className="flex items-center justify-between text-xs font-bold text-slate-600">
+              {/* Shareable Links (Direct Pairing First) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="p-3 sm:p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 min-w-0">
+                  <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-600 flex-wrap">
                     <span className="flex items-center gap-1.5">
-                      <Link2 size={14} className="text-emerald-600" />
-                      Short Giveaway Refferal Link
+                      <ExternalLink size={14} className="text-emerald-600 shrink-0" />
+                      Direct Pairing Site Link
                     </span>
                     <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Recommended</span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      readOnly
-                      value={shareShortUrl}
-                      className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-mono text-slate-800"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => copyLink(shareShortUrl, 'short')}
-                      className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shrink-0 cursor-pointer"
-                    >
-                      {copiedType === 'short' ? <CheckCircle2 size={14} /> : <Copy size={14} />}
-                      {copiedType === 'short' ? 'Copied' : 'Copy'}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                  <div className="flex items-center justify-between text-xs font-bold text-slate-600">
-                    <span className="flex items-center gap-1.5">
-                      <ExternalLink size={14} className="text-sky-600" />
-                      Direct Bot Pairing Link
-                    </span>
-                    <span className="text-[10px] text-slate-500">Main + Mini Bots</span>
-                  </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
                     <input
                       type="text"
                       readOnly
                       value={sharePairUrl}
-                      className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-mono text-slate-800"
+                      className="min-w-0 flex-1 px-2.5 sm:px-3 py-2 rounded-xl bg-white border border-slate-200 text-[11px] sm:text-xs font-mono text-slate-800"
                     />
                     <button
                       type="button"
                       onClick={() => copyLink(sharePairUrl, 'pair')}
-                      className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold flex items-center gap-1.5 shrink-0 cursor-pointer"
+                      className="px-3 sm:px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shrink-0 cursor-pointer"
                     >
                       {copiedType === 'pair' ? <CheckCircle2 size={14} /> : <Copy size={14} />}
                       {copiedType === 'pair' ? 'Copied' : 'Copy'}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="p-3 sm:p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 min-w-0">
+                  <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-600 flex-wrap">
+                    <span className="flex items-center gap-1.5">
+                      <Link2 size={14} className="text-sky-600 shrink-0" />
+                      Short Auto-Direct Link
+                    </span>
+                    <span className="text-[10px] text-slate-500">Auto-opens /bot</span>
+                  </div>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <input
+                      type="text"
+                      readOnly
+                      value={shareShortUrl}
+                      className="min-w-0 flex-1 px-2.5 sm:px-3 py-2 rounded-xl bg-white border border-slate-200 text-[11px] sm:text-xs font-mono text-slate-800"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => copyLink(shareShortUrl, 'short')}
+                      className="px-3 sm:px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold flex items-center gap-1.5 shrink-0 cursor-pointer"
+                    >
+                      {copiedType === 'short' ? <CheckCircle2 size={14} /> : <Copy size={14} />}
+                      {copiedType === 'short' ? 'Copied' : 'Copy'}
                     </button>
                   </div>
                 </div>
@@ -701,20 +740,20 @@ export default function ReferralGiveawayPage() {
         </section>
 
         {/* Live Leaderboard */}
-        <section className="bg-white/90 backdrop-blur-xl rounded-3xl p-5 sm:p-6 shadow-md border border-emerald-200/80 space-y-4">
+        <section className="bg-white/90 backdrop-blur-xl rounded-3xl p-4 sm:p-6 shadow-md border border-emerald-200/80 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
-                <Trophy size={18} className="text-amber-500" />
+              <h2 className="text-base sm:text-lg font-black text-slate-900 flex items-center gap-2">
+                <Trophy size={18} className="text-amber-500 shrink-0" />
                 Live Refferal Leaderboard
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-[11.5px] sm:text-xs text-slate-500">
                 Ranked by Verified Bot Referrals, Live Connected Bots, then Unique Link Opens.
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
-              <div className="relative">
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <div className="relative flex-1 min-w-0 sm:flex-initial">
                 <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
@@ -725,13 +764,13 @@ export default function ReferralGiveawayPage() {
                     loadLeaderboard(deviceId, browserFp, val);
                   }}
                   placeholder="Find username..."
-                  className="pl-8 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-500 w-44 sm:w-56"
+                  className="pl-8 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-500 w-full sm:w-56"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => loadLeaderboard(deviceId, browserFp, searchQuery)}
-                className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+                className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer shrink-0"
                 title="Refresh leaderboard"
               >
                 <RefreshCw size={15} className={loadingBoard ? 'animate-spin' : ''} />
@@ -739,8 +778,73 @@ export default function ReferralGiveawayPage() {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs sm:text-sm">
+          {/* Mobile Responsive Leaderboard Cards */}
+          <div className="grid grid-cols-1 gap-2.5 md:hidden">
+            {entries.length === 0 ? (
+              <div className="py-8 text-center text-slate-500 text-xs">
+                {loadingBoard ? 'Loading leaderboard...' : 'No participants yet — claim the #1 spot above!'}
+              </div>
+            ) : (
+              entries.map((row) => (
+                <div
+                  key={row.username}
+                  className={`rounded-2xl border p-3.5 space-y-2.5 ${
+                    row.isMe
+                      ? 'bg-emerald-50/90 border-emerald-300 shadow-xs'
+                      : 'bg-slate-50/60 border-slate-200/80'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className={`px-2 py-0.5 rounded-lg text-xs font-black shrink-0 ${
+                          row.rank === 1
+                            ? 'bg-amber-100 text-amber-800'
+                            : row.rank === 2
+                              ? 'bg-slate-200 text-slate-800'
+                              : row.rank === 3
+                                ? 'bg-orange-100 text-orange-800'
+                                : 'bg-white border border-slate-200 text-slate-600'
+                        }`}
+                      >
+                        #{row.rank}
+                      </span>
+                      <span className="font-extrabold text-sm text-slate-900 truncate">
+                        @{row.username}
+                      </span>
+                    </div>
+                    {row.isMe && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-600 text-white shrink-0">
+                        YOU
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="rounded-xl bg-white border border-slate-200/70 py-1.5 px-2">
+                      <p className="text-[9.5px] font-bold text-slate-400 uppercase">Opens</p>
+                      <p className="text-xs font-extrabold text-slate-800">{row.opensCount}</p>
+                    </div>
+                    <div className="rounded-xl bg-white border border-emerald-200/70 py-1.5 px-2">
+                      <p className="text-[9.5px] font-bold text-emerald-700 uppercase">Verified</p>
+                      <p className="text-xs font-black text-emerald-700">{row.verifiedReferralsCount}</p>
+                    </div>
+                    <div className="rounded-xl bg-white border border-teal-200/70 py-1.5 px-2">
+                      <p className="text-[9.5px] font-bold text-teal-700 uppercase">Live</p>
+                      <p className="text-xs font-black text-teal-700 inline-flex items-center gap-1">
+                        <span className={`w-1.5 h-1.5 rounded-full ${row.liveConnectedCount > 0 ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`} />
+                        {row.liveConnectedCount}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Full Table */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500">
                   <th className="py-3 px-3">Rank</th>

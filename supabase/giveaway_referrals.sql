@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS public.giveaway_config (
     rules_text TEXT NOT NULL DEFAULT 'Zero signup required. One username per IP & device. Self-opens and duplicate hits are automatically blocked.',
     is_active BOOLEAN NOT NULL DEFAULT true,
     starts_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    ends_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '7 days'),
+    ends_at TIMESTAMPTZ NOT NULL DEFAULT (NOW() + INTERVAL '3 days 23 hours'),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
