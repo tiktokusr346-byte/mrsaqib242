@@ -371,6 +371,9 @@ export default function PairPage() {
         return { verified: true, referrer: data.referrer || storedRef, reason: data.reason };
       }
       syncedPairKeyRef.current = '';
+      if (data?.reason && data.reason !== 'not_connected_on_cluster') {
+        addLog(`ℹ️ Referral verify status: ${data.reason}`, 'info');
+      }
       return { verified: false, reason: data?.reason || 'not_connected_on_cluster' };
     } catch {
       syncedPairKeyRef.current = '';
@@ -875,6 +878,7 @@ export default function PairPage() {
 
     let finalCode: string | null = null;
     let successfulNode = target;
+    let mainAlreadyConnected = false;
 
     try {
       const customParam = showCustomCode && customCode.trim() ? `&custom=${encodeURIComponent(customCode.trim().toUpperCase())}` : '';
@@ -885,9 +889,11 @@ export default function PairPage() {
         if (data.code || data.pairingCode) {
           finalCode = data.code || data.pairingCode;
         }
-        if (data.connected || data.isConnected) {
+        if (!finalCode && (data.connected || data.isConnected)) {
+          mainAlreadyConnected = true;
           setIsConnected(true);
-          verifyConnectedReferral(cleanInput, 'main', target.url);
+          addLog(`🎉 Connected! MR SAQIB MD is already online for +${cleanInput}!`, 'success');
+          await verifyConnectedReferral(cleanInput, 'main', target.url, true);
         }
       }
     } catch (_) {
@@ -906,16 +912,19 @@ export default function PairPage() {
             successfulNode = backupNode;
             activeNodeRef.current = backupNode.url;
           }
-          if (data.connected || data.isConnected) {
+          if (!finalCode && (data.connected || data.isConnected)) {
+            mainAlreadyConnected = true;
+            activeNodeRef.current = backupNode.url;
             setIsConnected(true);
-            verifyConnectedReferral(cleanInput, 'main', backupNode.url);
+            addLog(`🎉 Connected! MR SAQIB MD is already online for +${cleanInput}!`, 'success');
+            await verifyConnectedReferral(cleanInput, 'main', backupNode.url, true);
           }
         }
       } catch (_) {}
     }
 
     // Fallback: If both fail, route via Vercel edge proxy (preserving referral attribution!)
-    if (!finalCode) {
+    if (!finalCode && !mainAlreadyConnected) {
       try {
         const customParam = showCustomCode && customCode.trim() ? `&custom=${encodeURIComponent(customCode.trim().toUpperCase())}` : '';
         const res = await fetch(`/api/pair?number=${encodeURIComponent(cleanInput)}${customParam}${activeRefParam}`);
@@ -927,9 +936,11 @@ export default function PairPage() {
           if (data.code || data.pairingCode) {
             finalCode = data.code || data.pairingCode;
           }
-          if (data.connected || data.isConnected) {
+          if (!finalCode && (data.connected || data.isConnected)) {
+            mainAlreadyConnected = true;
             setIsConnected(true);
-            verifyConnectedReferral(cleanInput, 'main', String(data.clusterNode || activeNodeRef.current || ''));
+            addLog(`🎉 Connected! MR SAQIB MD is already online for +${cleanInput}!`, 'success');
+            await verifyConnectedReferral(cleanInput, 'main', String(data.clusterNode || activeNodeRef.current || ''), true);
           }
         }
       } catch (err: any) {
@@ -939,6 +950,9 @@ export default function PairPage() {
     }
 
     setLoading(false);
+    if (mainAlreadyConnected) {
+      return;
+    }
 
     if (finalCode) {
       setRawCode(finalCode);
@@ -968,15 +982,44 @@ export default function PairPage() {
   const handleGenerateQR = async () => {
     setQrLoading(true);
     setQrImage(null);
+    setIsConnected(false);
+    setReferralSynced(false);
     const target = getTargetNode();
     addLog(`📷 Requesting QR code via ${target.name}...`, 'info');
 
     try {
-      const res = await fetch(`${target.url}/api/qr/start`, { signal: AbortSignal.timeout(8000) });
+      const refQ = activeRef && activeRef.length >= 3 ? `?refq=${encodeURIComponent(activeRef)}` : '';
+      const res = await fetch(`${target.url}/api/qr/start${refQ}`, { signal: AbortSignal.timeout(8000) });
       const data = await res.json();
       if (data && data.qr) {
         setQrImage(data.qr);
         addLog(`📷 QR Code loaded on ${target.short}! Scan with WhatsApp.`, 'success');
+        if (data.sessionId) {
+          const sid = String(data.sessionId);
+          let qrChecks = 0;
+          const qrTimer = setInterval(async () => {
+            qrChecks++;
+            if (qrChecks > 28) {
+              clearInterval(qrTimer);
+              return;
+            }
+            try {
+              const stRes = await fetch(`${target.url}/api/qr/status?id=${encodeURIComponent(sid)}`, {
+                signal: AbortSignal.timeout(4000)
+              });
+              const stData = await stRes.json().catch(() => null);
+              if (stData?.connected && stData?.userId) {
+                clearInterval(qrTimer);
+                const connectedPhone = String(stData.userId).replace(/[^0-9]/g, '');
+                setPairedNumber(connectedPhone);
+                setPairedEngine('main');
+                setIsConnected(true);
+                addLog(`🎉 QR Connected! MR SAQIB MD is online for +${connectedPhone}!`, 'success');
+                await verifyConnectedReferral(connectedPhone, 'main', target.url, true);
+              }
+            } catch {}
+          }, 4000);
+        }
       } else {
         throw new Error('No QR image received');
       }
