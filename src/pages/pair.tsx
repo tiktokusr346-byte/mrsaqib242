@@ -117,6 +117,8 @@ export default function PairPage() {
 
   const [countdown, setCountdown] = useState<number>(120);
   const [isConnected, setIsConnected] = useState<boolean>(false);
+  const [referralSynced, setReferralSynced] = useState<boolean>(false);
+  const syncedPairKeyRef = useRef<string>('');
 
   // QR state
   const [qrLoading, setQrLoading] = useState(false);
@@ -241,14 +243,64 @@ export default function PairPage() {
     }
   }, [pairingCode, countdown, isConnected]);
 
+  const verifyConnectedReferral = async (phone: string, engine: 'main' | 'mini', nodeUrl?: string): Promise<boolean> => {
+    const cleanPhone = String(phone || '').replace(/[^0-9]/g, '');
+    if (!cleanPhone || cleanPhone.length < 10) return false;
+    const storedRef = (() => {
+      if (activeRef) return activeRef;
+      if (typeof window === 'undefined') return '';
+      const q = new URLSearchParams(window.location.search);
+      const u = q.get('refq') || q.get('ref') || (window.location.search.match(/[?&]refq?\??=([a-zA-Z0-9_-]{3,24})/i)?.[1] ?? '');
+      const c = document.cookie.match(/(?:^|;\s*)sigma_ref=([^;]+)/)?.[1] || '';
+      let ls = '';
+      try { ls = window.localStorage.getItem('sigma_ref') || ''; } catch {}
+      return (u || decodeURIComponent(c) || ls).trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+    })();
+    if (!storedRef || storedRef.length < 3 || storedRef.length > 24) return false;
+
+    const dedupKey = `${engine}:${cleanPhone}:${storedRef}`;
+    if (syncedPairKeyRef.current === dedupKey) return true;
+    syncedPairKeyRef.current = dedupKey;
+
+    try {
+      const deviceId = getOrCreateClientDeviceId();
+      const browserFp = getClientBrowserFingerprint();
+      const res = await fetch('/api/referral/verify-pair', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone: cleanPhone,
+          refCode: storedRef,
+          botType: engine,
+          nodeUrl: nodeUrl || '',
+          deviceId,
+          browserFp
+        })
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.verified) {
+        setReferralSynced(true);
+        addLog(`🏆 Giveaway Referral Verified for @${data.referrer || storedRef}!`, 'success');
+        return true;
+      }
+      syncedPairKeyRef.current = '';
+      return false;
+    } catch {
+      syncedPairKeyRef.current = '';
+      return false;
+    }
+  };
+
   // Status Polling (Direct Browser -> Heroku for BOTH Main Bot & Mini Bot; serverless proxy only as fallback)
   useEffect(() => {
     if (pairingCode && pairedNumber && !isConnected && countdown > 0) {
       pollTimerRef.current = setInterval(async () => {
         try {
           let res: Response | null = null;
+          let polledNodeUrl = '';
           if (pairedEngine === 'mini') {
             const targetMiniNode = activeMiniNodeRef.current || MINI_CLUSTER_CONFIG.m1.url;
+            polledNodeUrl = targetMiniNode;
             const directUrl = `${targetMiniNode}/api/pair/status?number=${encodeURIComponent(pairedNumber)}`;
             res = await fetch(directUrl, { signal: AbortSignal.timeout(4000) }).catch(() => null);
             if (!res || !res.ok) {
@@ -259,6 +311,7 @@ export default function PairPage() {
             }
           } else {
             const targetNode = activeNodeRef.current || cluster.s1.url;
+            polledNodeUrl = targetNode;
             const directUrl = `${targetNode}/api/pair/status?number=${encodeURIComponent(pairedNumber)}`;
             res = await fetch(directUrl, { signal: AbortSignal.timeout(4000) }).catch(() => null);
             if (!res || !res.ok) {
@@ -271,11 +324,12 @@ export default function PairPage() {
               setIsConnected(true);
               const label = pairedEngine === 'mini' ? 'SIGMA MD Mini Bot' : 'MR SAQIB MD';
               addLog(`🎉 Connected! ${label} is online for +${pairedNumber}!`, 'success');
+              verifyConnectedReferral(pairedNumber, pairedEngine, String(data.clusterNode || polledNodeUrl));
               if (pollTimerRef.current) clearInterval(pollTimerRef.current);
             }
           }
         } catch (_) {}
-      }, 5000);
+      }, 4500);
 
       return () => {
         if (pollTimerRef.current) clearInterval(pollTimerRef.current);
@@ -549,6 +603,8 @@ export default function PairPage() {
     setPairingCode(null);
     setCountdown(120);
     setIsConnected(false);
+    setReferralSynced(false);
+    syncedPairKeyRef.current = '';
 
     let cleanRef = activeRef;
     if (!cleanRef && typeof window !== 'undefined') {
@@ -586,6 +642,12 @@ export default function PairPage() {
         if ((dRes.status === 400 || dRes.status === 409 || dRes.status === 429) && dData?.error) {
           miniErrMsg = String(dData.error);
           fatalValidationError = true;
+          if (dRes.status === 409) {
+            activeMiniNodeRef.current = node.url;
+            verifyConnectedReferral(cleanInput, 'mini', node.url).then((verified) => {
+              if (verified) setIsConnected(true);
+            });
+          }
           return false;
         }
         if (dData?.error) miniErrMsg = String(dData.error);
@@ -633,6 +695,11 @@ export default function PairPage() {
             }
           } else if (data?.error) {
             miniErrMsg = String(data.error);
+            if (data?.alreadyConnected || res.status === 409) {
+              verifyConnectedReferral(cleanInput, 'mini', String(data?.clusterNode || miniTarget.url)).then((verified) => {
+                if (verified) setIsConnected(true);
+              });
+            }
           }
         } catch (err: any) {
           miniErrMsg = err?.message || miniErrMsg;
@@ -674,6 +741,10 @@ export default function PairPage() {
         if (data.code || data.pairingCode) {
           finalCode = data.code || data.pairingCode;
         }
+        if (data.connected || data.isConnected) {
+          setIsConnected(true);
+          verifyConnectedReferral(cleanInput, 'main', target.url);
+        }
       }
     } catch (_) {
       const backupCandidates = Object.values(cluster)
@@ -691,6 +762,10 @@ export default function PairPage() {
             successfulNode = backupNode;
             activeNodeRef.current = backupNode.url;
           }
+          if (data.connected || data.isConnected) {
+            setIsConnected(true);
+            verifyConnectedReferral(cleanInput, 'main', backupNode.url);
+          }
         }
       } catch (_) {}
     }
@@ -702,8 +777,15 @@ export default function PairPage() {
         const res = await fetch(`/api/pair?number=${encodeURIComponent(cleanInput)}${customParam}${activeRefParam}`);
         if (res.ok) {
           const data = await res.json();
+          if (data.clusterNode) {
+            activeNodeRef.current = String(data.clusterNode);
+          }
           if (data.code || data.pairingCode) {
             finalCode = data.code || data.pairingCode;
+          }
+          if (data.connected || data.isConnected) {
+            setIsConnected(true);
+            verifyConnectedReferral(cleanInput, 'main', String(data.clusterNode || activeNodeRef.current || ''));
           }
         }
       } catch (err: any) {
@@ -1326,9 +1408,16 @@ export default function PairPage() {
                   </div>
 
                   {isConnected && (
-                    <div className="mt-3 p-2.5 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-900 font-extrabold text-xs flex items-center justify-center gap-2">
-                      <i className="fa-solid fa-circle-check text-emerald-600 text-sm"></i>
-                      <span>🎉 WhatsApp Successfully Linked! Bot is now active 24/7.</span>
+                    <div className="mt-3 p-2.5 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-900 font-extrabold text-xs flex flex-col sm:flex-row items-center justify-center gap-1.5 text-center">
+                      <span className="inline-flex items-center gap-1.5">
+                        <i className="fa-solid fa-circle-check text-emerald-600 text-sm"></i>
+                        <span>🎉 WhatsApp Successfully Linked! Bot is now active 24/7.</span>
+                      </span>
+                      {referralSynced && activeRef && (
+                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-700 text-white text-[10px] font-black">
+                          +1 Referral Counted for @{activeRef}
+                        </span>
+                      )}
                     </div>
                   )}
                 </div>
