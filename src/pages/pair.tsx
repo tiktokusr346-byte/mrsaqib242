@@ -118,6 +118,8 @@ export default function PairPage() {
   const [countdown, setCountdown] = useState<number>(120);
   const [isConnected, setIsConnected] = useState<boolean>(false);
   const [referralSynced, setReferralSynced] = useState<boolean>(false);
+  const [syncingReferral, setSyncingReferral] = useState<boolean>(false);
+  const [syncNotice, setSyncNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const syncedPairKeyRef = useRef<string>('');
 
   // QR state
@@ -243,9 +245,19 @@ export default function PairPage() {
     }
   }, [pairingCode, countdown, isConnected]);
 
-  const verifyConnectedReferral = async (phone: string, engine: 'main' | 'mini', nodeUrl?: string): Promise<boolean> => {
-    const cleanPhone = String(phone || '').replace(/[^0-9]/g, '');
-    if (!cleanPhone || cleanPhone.length < 10) return false;
+  const verifyConnectedReferral = async (
+    phone: string,
+    engine: 'main' | 'mini',
+    nodeUrl?: string,
+    forceRetry = false
+  ): Promise<{ verified: boolean; reason?: string; referrer?: string }> => {
+    let cleanPhone = String(phone || '').replace(/[^0-9]/g, '');
+    if (cleanPhone.startsWith('03') && cleanPhone.length === 11) {
+      cleanPhone = '92' + cleanPhone.slice(1);
+    } else if (cleanPhone.startsWith('3') && cleanPhone.length === 10) {
+      cleanPhone = '92' + cleanPhone;
+    }
+    if (!cleanPhone || cleanPhone.length < 10) return { verified: false, reason: 'invalid_phone' };
     const storedRef = (() => {
       if (activeRef) return activeRef;
       if (typeof window === 'undefined') return '';
@@ -256,10 +268,14 @@ export default function PairPage() {
       try { ls = window.localStorage.getItem('sigma_ref') || ''; } catch {}
       return (u || decodeURIComponent(c) || ls).trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
     })();
-    if (!storedRef || storedRef.length < 3 || storedRef.length > 24) return false;
+    if (!storedRef || storedRef.length < 3 || storedRef.length > 24) {
+      return { verified: false, reason: 'no_referral_attached' };
+    }
 
     const dedupKey = `${engine}:${cleanPhone}:${storedRef}`;
-    if (syncedPairKeyRef.current === dedupKey) return true;
+    if (!forceRetry && syncedPairKeyRef.current === dedupKey) {
+      return { verified: true, referrer: storedRef };
+    }
     syncedPairKeyRef.current = dedupKey;
 
     try {
@@ -281,13 +297,59 @@ export default function PairPage() {
       if (res.ok && data?.verified) {
         setReferralSynced(true);
         addLog(`🏆 Giveaway Referral Verified for @${data.referrer || storedRef}!`, 'success');
-        return true;
+        return { verified: true, referrer: data.referrer || storedRef, reason: data.reason };
       }
       syncedPairKeyRef.current = '';
-      return false;
+      if (data?.reason) {
+        addLog(`ℹ️ Referral check: ${data.reason}`, 'info');
+      }
+      return { verified: false, reason: data?.reason || 'not_connected_on_cluster' };
     } catch {
       syncedPairKeyRef.current = '';
-      return false;
+      return { verified: false, reason: 'network_error' };
+    }
+  };
+
+  const handleSyncExistingReferral = async () => {
+    setSyncNotice(null);
+    setErrorText(null);
+    let cleanInput = phoneNumber.trim().replace(/[^0-9]/g, '');
+    if (cleanInput.startsWith('03') && cleanInput.length === 11) {
+      cleanInput = '92' + cleanInput.slice(1);
+    } else if (cleanInput.startsWith('3') && cleanInput.length === 10) {
+      cleanInput = '92' + cleanInput;
+    }
+    if (!cleanInput || cleanInput.length < 10) {
+      setSyncNotice({ type: 'error', text: 'Pehle apna paired WhatsApp number upar enter karein.' });
+      return;
+    }
+
+    setPhoneNumber(cleanInput);
+    setPairedNumber(cleanInput);
+    setSyncingReferral(true);
+    addLog(`🔍 Checking all 123 cloud nodes for +${cleanInput}...`, 'info');
+    const result = await verifyConnectedReferral(
+      cleanInput,
+      botEngine,
+      botEngine === 'mini' ? activeMiniNodeRef.current || '' : activeNodeRef.current || '',
+      true
+    );
+    setSyncingReferral(false);
+
+    if (result.verified) {
+      setIsConnected(true);
+      setSyncNotice({
+        type: 'success',
+        text: `✅ Verified! +1 Referral & Live Bot counted for @${result.referrer || activeRef}.`
+      });
+    } else {
+      setSyncNotice({
+        type: 'error',
+        text:
+          result.reason === 'not_connected_on_cluster'
+            ? 'Yeh number abhi kisi live bot node par connected nahi mila. Pehle Get Code se WhatsApp link karein.'
+            : `Sync nahi ho saka (${result.reason || 'try again'}).`
+      });
     }
   };
 
@@ -627,6 +689,7 @@ export default function PairPage() {
       let resolvedMiniNodeLabel = miniTarget.short;
       let miniErrMsg = 'Mini Bot pairing failed. Please try again.';
       let fatalValidationError = false;
+      let alreadyConnectedSynced = false;
 
       const tryDirectMiniNode = async (node: MiniClusterNode) => {
         const directUrl = `${node.url}/api/pair?number=${encodeURIComponent(cleanInput)}&defaultBot=1&force=true${activeRefParam}`;
@@ -644,9 +707,15 @@ export default function PairPage() {
           fatalValidationError = true;
           if (dRes.status === 409) {
             activeMiniNodeRef.current = node.url;
-            verifyConnectedReferral(cleanInput, 'mini', node.url).then((verified) => {
-              if (verified) setIsConnected(true);
-            });
+            const vr = await verifyConnectedReferral(cleanInput, 'mini', node.url, true);
+            if (vr.verified) {
+              alreadyConnectedSynced = true;
+              setIsConnected(true);
+              setSyncNotice({
+                type: 'success',
+                text: `✅ Already connected! +1 Referral counted for @${vr.referrer || cleanRef}.`
+              });
+            }
           }
           return false;
         }
@@ -696,9 +765,15 @@ export default function PairPage() {
           } else if (data?.error) {
             miniErrMsg = String(data.error);
             if (data?.alreadyConnected || res.status === 409) {
-              verifyConnectedReferral(cleanInput, 'mini', String(data?.clusterNode || miniTarget.url)).then((verified) => {
-                if (verified) setIsConnected(true);
-              });
+              const vr = await verifyConnectedReferral(cleanInput, 'mini', String(data?.clusterNode || miniTarget.url), true);
+              if (vr.verified) {
+                alreadyConnectedSynced = true;
+                setIsConnected(true);
+                setSyncNotice({
+                  type: 'success',
+                  text: `✅ Already connected! +1 Referral counted for @${vr.referrer || cleanRef}.`
+                });
+              }
             }
           }
         } catch (err: any) {
@@ -707,6 +782,9 @@ export default function PairPage() {
       }
 
       setLoading(false);
+      if (alreadyConnectedSynced) {
+        return;
+      }
       if (finalMiniCode) {
         const clean = finalMiniCode.replace(/[^A-Za-z0-9]/g, '');
         const formatted = clean.length === 8 ? `${clean.slice(0, 4)}-${clean.slice(4)}` : finalMiniCode;
@@ -1358,6 +1436,35 @@ export default function PairPage() {
                     </div>
                   )}
                 </div>
+                )}
+
+                {activeRef && (
+                  <div className="pt-1 flex flex-wrap items-center justify-between gap-2 text-left">
+                    <span className="text-[11px] font-semibold text-slate-500">
+                      Already paired WhatsApp? Sync to count for <strong className="text-sky-700">@{activeRef}</strong>:
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleSyncExistingReferral}
+                      disabled={syncingReferral || loading}
+                      className="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-[11px] font-extrabold transition cursor-pointer disabled:opacity-60 inline-flex items-center gap-1.5"
+                    >
+                      <i className={`fa-solid ${syncingReferral ? 'fa-spinner fa-spin' : 'fa-rotate'} text-[10px]`}></i>
+                      <span>{syncingReferral ? 'Scanning 123 Nodes...' : 'Sync Connected Bot'}</span>
+                    </button>
+                  </div>
+                )}
+
+                {syncNotice && (
+                  <div
+                    className={`p-2.5 rounded-xl text-xs font-bold text-left border ${
+                      syncNotice.type === 'success'
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        : 'bg-amber-50 border-amber-200 text-amber-800'
+                    }`}
+                  >
+                    {syncNotice.text}
+                  </div>
                 )}
               </form>
 

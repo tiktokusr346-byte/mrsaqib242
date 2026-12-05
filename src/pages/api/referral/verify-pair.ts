@@ -10,7 +10,17 @@ import {
 import { MAIN_CLUSTER_NODES, resolveAllowedMainNodeUrl } from '../../../lib/mainClusterNodes';
 import { MINI_CLUSTER_URLS, resolveAllowedMiniNodeUrl } from '../../../lib/miniClusterNodes';
 
-async function checkNodeLiveStatus(nodeUrl: string, phone: string, timeoutMs = 4500): Promise<boolean> {
+function normalizeVerifyPhone(input: unknown): string {
+  let cleaned = normalizePhoneDigits(input);
+  if (cleaned.startsWith('03') && cleaned.length === 11) {
+    cleaned = '92' + cleaned.slice(1);
+  } else if (cleaned.startsWith('3') && cleaned.length === 10) {
+    cleaned = '92' + cleaned;
+  }
+  return cleaned;
+}
+
+async function checkNodeLiveStatus(nodeUrl: string, phone: string, timeoutMs = 3200): Promise<boolean> {
   try {
     const res = await fetch(`${nodeUrl}/api/pair/status?number=${encodeURIComponent(phone)}`, {
       signal: AbortSignal.timeout(timeoutMs),
@@ -18,10 +28,27 @@ async function checkNodeLiveStatus(nodeUrl: string, phone: string, timeoutMs = 4
     });
     if (!res.ok) return false;
     const data = await res.json().catch(() => null);
-    return Boolean(data?.connected || data?.isConnected);
+    return Boolean(data?.connected || data?.isConnected || data?.status === 'connected');
   } catch {
     return false;
   }
+}
+
+async function findConnectedNodeInPool(
+  nodes: string[],
+  phone: string,
+  batchSize = 25,
+  timeoutMs = 3000
+): Promise<string | null> {
+  for (let i = 0; i < nodes.length; i += batchSize) {
+    const chunk = nodes.slice(i, i + batchSize);
+    const matches = await Promise.all(
+      chunk.map(async (u) => ((await checkNodeLiveStatus(u, phone, timeoutMs)) ? u : null))
+    );
+    const hit = matches.find(Boolean);
+    if (hit) return hit;
+  }
+  return null;
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -52,9 +79,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       });
     }
 
-    const cleanPhone = normalizePhoneDigits(body.phone || body.number);
+    const cleanPhone = normalizeVerifyPhone(body.phone || body.number);
     const cleanRef = normalizeUsername(body.refCode || body.ref || req.cookies?.sigma_ref);
-    const botType: 'main' | 'mini' = body.botType === 'mini' ? 'mini' : 'main';
+    const requestedBotType: 'main' | 'mini' = body.botType === 'mini' ? 'mini' : 'main';
 
     if (!cleanPhone || cleanPhone.length < 10 || cleanPhone.length > 15) {
       return res.status(400).json({ success: false, verified: false, reason: 'invalid_phone' });
@@ -64,24 +91,34 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(200).json({ success: true, verified: false, reason: 'no_referral_attached' });
     }
 
-    const allowlistResolver = botType === 'mini' ? resolveAllowedMiniNodeUrl : resolveAllowedMainNodeUrl;
+    const allowlistResolver = requestedBotType === 'mini' ? resolveAllowedMiniNodeUrl : resolveAllowedMainNodeUrl;
     const primaryNode = allowlistResolver(body.nodeUrl || body.clusterNode);
 
     let confirmedNode: string | null = null;
+    let detectedBotType: 'main' | 'mini' = requestedBotType;
+
     if (primaryNode) {
-      const ok = await checkNodeLiveStatus(primaryNode, cleanPhone, 5500);
+      const ok = await checkNodeLiveStatus(primaryNode, cleanPhone, 4500);
       if (ok) confirmedNode = primaryNode;
     }
 
-    // Fallback check across top active cluster nodes ONLY if primaryNode missed (zero SSRF: strictly allowlisted)
+    // Check ALL remaining nodes in the requested cluster first (strictly allowlisted, batched for speed)
     if (!confirmedNode) {
-      const pool = (botType === 'mini' ? MINI_CLUSTER_URLS : MAIN_CLUSTER_NODES)
-        .filter((u) => u !== primaryNode)
-        .slice(0, 10);
-      const probes = await Promise.all(
-        pool.map(async (u) => ((await checkNodeLiveStatus(u, cleanPhone, 3800)) ? u : null))
+      const primaryPool = (requestedBotType === 'mini' ? MINI_CLUSTER_URLS : MAIN_CLUSTER_NODES).filter(
+        (u) => u !== primaryNode
       );
-      confirmedNode = probes.find(Boolean) || null;
+      confirmedNode = await findConnectedNodeInPool(primaryPool, cleanPhone, 25, 3000);
+    }
+
+    // Cross-cluster fallback: if user paired on Mini while Main was selected (or vice versa)
+    if (!confirmedNode) {
+      const secondaryType: 'main' | 'mini' = requestedBotType === 'mini' ? 'main' : 'mini';
+      const secondaryPool = secondaryType === 'mini' ? MINI_CLUSTER_URLS : MAIN_CLUSTER_NODES;
+      const secondaryHit = await findConnectedNodeInPool(secondaryPool, cleanPhone, 25, 3000);
+      if (secondaryHit) {
+        confirmedNode = secondaryHit;
+        detectedBotType = secondaryType;
+      }
     }
 
     if (!confirmedNode) {
@@ -95,7 +132,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const recorded = await recordBotConnectionEvent({
       phone: cleanPhone,
       refCode: cleanRef,
-      botType,
+      botType: detectedBotType,
       workerNodeId: confirmedNode,
       status: 'connected'
     });
