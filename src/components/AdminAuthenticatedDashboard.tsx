@@ -22,7 +22,8 @@ import {
   RefreshCw,
   X,
   Server,
-  UserCheck
+  UserCheck,
+  Gift
 } from 'lucide-react';
 
 import AdminInquiriesManager from './AdminInquiriesManager';
@@ -34,6 +35,7 @@ import AdminTrafficAnalytics from './AdminTrafficAnalytics';
 import AdminSecurityManager from './AdminSecurityManager';
 import AdminApiHub from './AdminApiHub';
 import AdminProfileContactManager from './AdminProfileContactManager';
+import AdminGiveawayManager from './AdminGiveawayManager';
 
 import { 
   ToolItem, 
@@ -56,7 +58,7 @@ interface AdminAuthenticatedDashboardProps {
   onDeviceApproved?: () => void;
 }
 
-type TabType = 'inquiries' | 'profile' | 'projects' | 'gallery' | 'pricing' | 'tools' | 'analytics' | 'security' | 'api';
+type TabType = 'inquiries' | 'giveaway' | 'profile' | 'projects' | 'gallery' | 'pricing' | 'tools' | 'analytics' | 'security' | 'api';
 
 export default function AdminAuthenticatedDashboard({
   adminUsername,
@@ -177,6 +179,7 @@ export default function AdminAuthenticatedDashboard({
 
   const navItems = [
     { id: 'inquiries' as TabType, label: 'Client Inquiries', icon: Inbox, badge: 'Leads' },
+    { id: 'giveaway' as TabType, label: 'Refferal Giveaway', icon: Gift, badge: 'Live' },
     { id: 'profile' as TabType, label: 'Contact & Socials', icon: UserCheck, badge: 'Live API' },
     { id: 'projects' as TabType, label: 'Projects', icon: FolderGit2 },
     { id: 'gallery' as TabType, label: 'Gallery', icon: ImageIcon },
@@ -349,6 +352,10 @@ export default function AdminAuthenticatedDashboard({
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {activeTab === 'inquiries' && (
           <AdminInquiriesManager onNotify={showToast} />
+        )}
+
+        {activeTab === 'giveaway' && (
+          <AdminGiveawayManager onNotify={showToast} />
         )}
 
         {activeTab === 'profile' && (

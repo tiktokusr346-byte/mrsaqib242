@@ -36,6 +36,16 @@ const nextConfig = {
         permanent: true,
       },
       {
+        source: '/whatsapp-bot',
+        destination: '/bot',
+        permanent: true,
+      },
+      {
+        source: '/free-whatsapp-bot',
+        destination: '/bot',
+        permanent: true,
+      },
+      {
         source: '/facts',
         destination: '/press',
         permanent: true,

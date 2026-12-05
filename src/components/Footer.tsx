@@ -102,6 +102,12 @@ export default function Footer() {
       <nav aria-label="Footer Navigation" className="mt-14 mb-4 relative z-10 flex flex-wrap items-center justify-center gap-3 sm:gap-6 text-xs font-bold tracking-widest uppercase text-zinc-400">
         <Link href="/" className="hover:text-white transition-colors" title="Mr Saqib Home">Home</Link>
         <span className="text-zinc-700 hidden sm:inline">•</span>
+        <Link href="/saqib-bot" className="hover:text-white transition-colors" title="Saqib Bot (MR SAQIB MD) Official Guide">Saqib Bot</Link>
+        <span className="text-zinc-700 hidden sm:inline">•</span>
+        <Link href="/bot" className="hover:text-white transition-colors" title="Free 24/7 WhatsApp Bot &amp; Instant Pairing Portal">WhatsApp Bot</Link>
+        <span className="text-zinc-700 hidden sm:inline">•</span>
+        <Link href="/referral" className="hover:text-white transition-colors" title="Saqib Bot Refferal Channel Giveaway Leaderboard">Refferal Giveaway</Link>
+        <span className="text-zinc-700 hidden sm:inline">•</span>
         <Link href="/projects" className="hover:text-white transition-colors" title="Mr Saqib Projects &amp; Portfolio">Mr Saqib Projects</Link>
         <span className="text-zinc-700 hidden sm:inline">•</span>
         <Link href="/plans" className="hover:text-white transition-colors" title="Mr Saqib Plans &amp; Website Pricing">Mr Saqib Plans</Link>

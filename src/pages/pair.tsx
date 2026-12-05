@@ -1,6 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
+import {
+  getClientBrowserFingerprint,
+  getOrCreateClientDeviceId
+} from '../lib/visitorFingerprint';
 import { MINI_CLUSTER_CONFIG, MiniClusterNode } from '../lib/miniClusterNodes';
 
 const AVATAR_IMAGE = '/avatar.png';
@@ -202,6 +206,20 @@ export default function PairPage() {
       setActiveRef(resolved);
       document.cookie = `sigma_ref=${encodeURIComponent(resolved)}; path=/; max-age=604800; SameSite=Lax`;
       try { window.localStorage.setItem('sigma_ref', resolved); } catch {}
+      if (fromUrl) {
+        const deviceId = getOrCreateClientDeviceId();
+        const browserFp = getClientBrowserFingerprint();
+        fetch('/api/referral/open', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ref: resolved,
+            deviceId,
+            browserFp,
+            landingPath: window.location.pathname
+          })
+        }).catch(() => {});
+      }
     }
   }, []);
 
@@ -763,11 +781,16 @@ export default function PairPage() {
   return (
     <div className="min-h-screen bg-[#ecfdf5] text-slate-800 font-sans selection:bg-emerald-200 selection:text-emerald-900 relative overflow-x-hidden antialiased py-3 sm:py-6 px-3 sm:px-6">
       <Head>
-        <title key="title">MR SAQIB MD · Official WhatsApp Bot Linker &amp; Web Pairing Portal</title>
+        <title key="title">Free 24/7 WhatsApp Bot — Instant Pairing Code &amp; QR | Saqib MD</title>
         <meta
           key="description"
           name="description"
-          content="Link your WhatsApp account to the 24/7 high-speed cloud cluster. Free pairing code & QR scan engine created by Muhammad Saqib."
+          content="Connect a free 24/7 WhatsApp Bot online with zero VPS or Termux. Pair Multi-Device WhatsApp AI Bot, HD media downloader &amp; 700+ commands across 123 cloud nodes via 8-digit pairing code."
+        />
+        <meta
+          key="keywords"
+          name="keywords"
+          content="whatsapp bot, free whatsapp bot, whatsapp multi-device bot, whatsapp bot pairing code, 24/7 whatsapp bot online, whatsapp ai bot, create whatsapp bot, saqib bot, saqib whatsapp bot, mr saqib md, saqib md bot, sigma mini bot, mrsaqib242"
         />
         <meta
           key="robots"
@@ -778,24 +801,109 @@ export default function PairPage() {
         <meta key="viewport" name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
         <meta key="og:type" property="og:type" content="website" />
         <meta key="og:url" property="og:url" content="https://www.mrsaqib.me/bot" />
-        <meta key="og:site_name" property="og:site_name" content="MR SAQIB MD" />
-        <meta key="og:title" property="og:title" content="MR SAQIB MD · WhatsApp Pairing Portal" />
+        <meta key="og:site_name" property="og:site_name" content="Free WhatsApp Bot · Saqib MD" />
+        <meta key="og:title" property="og:title" content="Free 24/7 WhatsApp Bot — Instant Pairing Code &amp; QR | Saqib MD" />
         <meta
           key="og:description"
           property="og:description"
-          content="Fast, 24/7 Active, Multi-Node WhatsApp Bot Pairing Engine by Muhammad Saqib."
+          content="Run a free 24/7 multi-device WhatsApp Bot online with 700+ AI, downloader &amp; group moderation commands across 123 cloud nodes."
         />
         <meta key="og:image" property="og:image" content={PREVIEW_IMAGE} />
         <meta key="og:image:secure_url" property="og:image:secure_url" content={PREVIEW_IMAGE} />
         <meta property="og:image:type" content="image/jpeg" />
         <meta key="twitter:card" name="twitter:card" content="summary_large_image" />
-        <meta key="twitter:title" name="twitter:title" content="MR SAQIB MD · WhatsApp Pairing Portal" />
+        <meta key="twitter:title" name="twitter:title" content="Free 24/7 WhatsApp Bot — Instant Pairing Code &amp; QR | Saqib MD" />
         <meta
           key="twitter:description"
           name="twitter:description"
-          content="Fast, 24/7 Active, Multi-Node WhatsApp Bot Pairing Engine by Muhammad Saqib."
+          content="Pair a free 24/7 multi-device WhatsApp Bot online via 8-digit pairing code — 49 Main + 74 Mini Cloud Nodes."
         />
         <meta key="twitter:image" name="twitter:image" content={PREVIEW_IMAGE} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@graph': [
+                {
+                  '@type': 'BreadcrumbList',
+                  itemListElement: [
+                    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://www.mrsaqib.me/' },
+                    { '@type': 'ListItem', position: 2, name: 'Free WhatsApp Bot', item: 'https://www.mrsaqib.me/bot' }
+                  ]
+                },
+                {
+                  '@type': 'SoftwareApplication',
+                  name: 'Free 24/7 WhatsApp Bot (Saqib Bot · MR SAQIB MD)',
+                  alternateName: [
+                    'WhatsApp Bot',
+                    'Free WhatsApp Bot',
+                    'Multi-Device WhatsApp Bot',
+                    'WhatsApp AI Bot',
+                    'Saqib Bot',
+                    'Saqib WhatsApp Bot',
+                    'MR SAQIB MD',
+                    'Sigma Mini Bot'
+                  ],
+                  applicationCategory: 'CommunicationApplication',
+                  operatingSystem: 'All (Web, Android, iOS, Windows, macOS)',
+                  url: 'https://www.mrsaqib.me/bot',
+                  image: ['https://www.mrsaqib.me/saqib-md-preview.jpg', 'https://www.mrsaqib.me/avatar.png'],
+                  author: { '@id': 'https://www.mrsaqib.me/#person' },
+                  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+                  description:
+                    'Connect a free 24/7 multi-device WhatsApp Bot online across 49 Main Bot nodes and 74 Mini Bot cloud nodes using an 8-digit pairing code or QR scan with zero VPS setup.'
+                },
+                {
+                  '@type': 'HowTo',
+                  name: 'How to Pair a Free WhatsApp Bot Online with Pairing Code',
+                  step: [
+                    { '@type': 'HowToStep', position: 1, name: 'Pick Bot Cluster', text: 'Select the 49-node Main WhatsApp Bot or 74-node Mini WhatsApp Bot cluster.' },
+                    { '@type': 'HowToStep', position: 2, name: 'Generate 8-Digit Code', text: 'Enter your WhatsApp number with country code to generate an instant pairing code.' },
+                    { '@type': 'HowToStep', position: 3, name: 'Link WhatsApp Device', text: 'Open WhatsApp Settings -> Linked Devices -> Link with phone number instead and enter the code.' }
+                  ]
+                },
+                {
+                  '@type': 'FAQPage',
+                  mainEntity: [
+                    {
+                      '@type': 'Question',
+                      name: 'How do I connect a free 24/7 WhatsApp bot online?',
+                      acceptedAnswer: {
+                        '@type': 'Answer',
+                        text: 'Visit https://www.mrsaqib.me/bot, select Main Bot or Mini Bot, enter your WhatsApp number with country code, generate the 8-digit pairing code, and link it in WhatsApp -> Linked Devices.'
+                      }
+                    },
+                    {
+                      '@type': 'Question',
+                      name: 'Does this WhatsApp bot stay online 24/7 without keeping my phone connected?',
+                      acceptedAnswer: {
+                        '@type': 'Answer',
+                        text: 'Yes. This multi-device WhatsApp bot runs on a 49-node Main Cluster and 74-node Mini Cluster in the cloud, staying active 24/7 with zero VPS or Termux setup.'
+                      }
+                    },
+                    {
+                      '@type': 'Question',
+                      name: 'What features and commands are included in the WhatsApp AI bot?',
+                      acceptedAnswer: {
+                        '@type': 'Answer',
+                        text: 'The bot includes 700+ commands covering AI chat, TikTok/YouTube/Instagram/Facebook media downloads without watermarks, WhatsApp sticker creation, anti-link moderation, and group welcome controls.'
+                      }
+                    },
+                    {
+                      '@type': 'Question',
+                      name: 'Is WhatsApp Multi-Device bot pairing safe without sharing passwords?',
+                      acceptedAnswer: {
+                        '@type': 'Answer',
+                        text: 'Yes. Pairing uses WhatsApp official Linked Devices 8-digit code or QR handshake, so you stay in full control and can unlink the bot anytime inside WhatsApp Settings.'
+                      }
+                    }
+                  ]
+                }
+              ]
+            }).replace(/</g, '\\u003c')
+          }}
+        />
         <link
           rel="stylesheet"
           href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
@@ -841,7 +949,7 @@ export default function PairPage() {
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight">
-                  MR SAQIB MD
+                  Free 24/7 WhatsApp Bot · Saqib MD
                 </h1>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1 shadow-2xs">
                   <i className="fa-solid fa-circle-check text-[9px] text-emerald-600"></i>
@@ -864,6 +972,13 @@ export default function PairPage() {
           </div>
 
           <div className="flex items-center gap-2 w-full sm:w-auto justify-end flex-wrap">
+            <a
+              href="/referral"
+              className="px-3 py-1.5 rounded-xl text-xs font-extrabold text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 shadow-xs flex items-center gap-1.5 transition active:scale-95"
+            >
+              <i className="fa-solid fa-gift text-[11px] text-amber-700"></i>
+              <span>Refferal Giveaway</span>
+            </a>
             <a
               href={`https://sigmamini.vercel.app/create${activeRef ? `?ref=${encodeURIComponent(activeRef)}` : ''}`}
               target="_blank"
@@ -912,10 +1027,10 @@ export default function PairPage() {
           </div>
 
           <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mb-1">
-            Connect Your WhatsApp
+            Connect Your Free WhatsApp Bot
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 max-w-lg mx-auto mb-4">
-            Neeche se apna Bot select karein (Main ya Mini) aur apna WhatsApp number daal kar connect karein.
+            24/7 free multi-device WhatsApp Bot online — Main (49 Nodes) ya Mini Bot (74 Nodes) select karein aur 8-digit pairing code se instant connect karein.
           </p>
 
           {/* Bot Engine Selector: Clear 2-Card Side-by-Side Switcher */}
@@ -2114,8 +2229,99 @@ export default function PairPage() {
         </section>
 
         {/* =================================================================== */}
-        {/* 9. CLEAN FOOTER WITH OWNER LINK                                    */}
+        {/* 9. WHATSAPP BOT GUIDE, FEATURES & FAQ (Rich SSR SEO Authority)     */}
         {/* =================================================================== */}
+        <section aria-label="Free 24/7 WhatsApp Bot Guide and FAQ" className="glass-slab p-4 sm:p-6 shadow-md border border-white/60 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h2 className="text-sm sm:text-base font-black text-slate-900">
+              Free 24/7 Multi-Device WhatsApp Bot — Complete Guide &amp; FAQ
+            </h2>
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+              <a href="/saqib-bot" className="text-emerald-700 hover:underline">
+                Saqib Bot Specs
+              </a>
+              <span className="text-slate-300">|</span>
+              <a href="/referral" className="text-amber-700 hover:underline">
+                Join Refferal Giveaway
+              </a>
+              <span className="text-slate-300">|</span>
+              <a href="/tools" className="text-sky-700 hover:underline">
+                Developer Tools OS
+              </a>
+            </div>
+          </div>
+
+          <p className="text-xs sm:text-[13px] text-slate-600 leading-relaxed">
+            <strong>Saqib MD WhatsApp Bot</strong> is a free, cloud-hosted 24/7 WhatsApp automation and AI assistant built by{' '}
+            <a href="/" className="font-bold text-slate-900 underline hover:text-emerald-700">
+              Muhammad Saqib (Mr Saqib / mrsaqib242)
+            </a>
+            . Powered by <strong>49 Main Cluster nodes</strong> and <strong>74 Sigma Mini Cluster nodes</strong> on Baileys Multi-Device WebSockets, you can activate a working WhatsApp bot directly from your browser using an 8-digit Linked Devices pairing code or QR scan — no Termux commands, no VPS bills, and no keeping your phone permanently online.
+          </p>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-left">
+            <div className="p-3 rounded-xl bg-white/80 border border-emerald-100 shadow-2xs space-y-1">
+              <p className="text-[11px] font-extrabold text-emerald-800">Zero VPS / Termux</p>
+              <p className="text-[11px] text-slate-600 leading-snug">
+                Connect in 30 seconds on any Android, iPhone, or desktop browser.
+              </p>
+            </div>
+            <div className="p-3 rounded-xl bg-white/80 border border-sky-100 shadow-2xs space-y-1">
+              <p className="text-[11px] font-extrabold text-sky-800">123 Cloud Nodes</p>
+              <p className="text-[11px] text-slate-600 leading-snug">
+                Auto-failover routing across 49 Main Bot &amp; 74 Mini Bot servers.
+              </p>
+            </div>
+            <div className="p-3 rounded-xl bg-white/80 border border-amber-100 shadow-2xs space-y-1">
+              <p className="text-[11px] font-extrabold text-amber-800">700+ Commands</p>
+              <p className="text-[11px] text-slate-600 leading-snug">
+                AI chat, YouTube/TikTok/IG downloads, stickers &amp; anti-link shields.
+              </p>
+            </div>
+            <div className="p-3 rounded-xl bg-white/80 border border-rose-100 shadow-2xs space-y-1">
+              <p className="text-[11px] font-extrabold text-rose-800">Custom Bot Studio</p>
+              <p className="text-[11px] text-slate-600 leading-snug">
+                Customize your own branded WhatsApp bot prefix &amp; modules anytime.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1 text-left">
+            <article className="p-3.5 rounded-xl bg-white/85 border border-slate-200/70 space-y-1">
+              <h3 className="text-xs font-black text-slate-900">
+                How do I connect a free 24/7 WhatsApp bot online?
+              </h3>
+              <p className="text-[11.5px] text-slate-600 leading-relaxed">
+                Pick Main Bot (49 Nodes) or Mini Bot (74 Nodes) above, enter your WhatsApp number with country code, click Get Code, then paste the 8-character code inside WhatsApp &rarr; Linked Devices &rarr; Link with phone number instead.
+              </p>
+            </article>
+            <article className="p-3.5 rounded-xl bg-white/85 border border-slate-200/70 space-y-1">
+              <h3 className="text-xs font-black text-slate-900">
+                Does the WhatsApp bot stay online if my phone is off?
+              </h3>
+              <p className="text-[11.5px] text-slate-600 leading-relaxed">
+                Yes. Because linking uses WhatsApp&apos;s official Multi-Device session protocol, our cloud cluster handles messages, AI replies, and downloads 24/7 even when your handset is offline.
+              </p>
+            </article>
+            <article className="p-3.5 rounded-xl bg-white/85 border border-slate-200/70 space-y-1">
+              <h3 className="text-xs font-black text-slate-900">
+                What is the difference between Main Bot &amp; Sigma Mini Bot?
+              </h3>
+              <p className="text-[11.5px] text-slate-600 leading-relaxed">
+                Main Bot (49 nodes) offers the complete 700+ plugin suite including heavy media processing and advanced group moderation, while Sigma Mini Bot (74 nodes) specializes in ultra-fast response latency and custom bot creation.
+              </p>
+            </article>
+            <article className="p-3.5 rounded-xl bg-white/85 border border-slate-200/70 space-y-1">
+              <h3 className="text-xs font-black text-slate-900">
+                Is linking my number with this WhatsApp bot safe?
+              </h3>
+              <p className="text-[11.5px] text-slate-600 leading-relaxed">
+                Yes. Pairing requires no account password and runs through encrypted Multi-Device keys; you retain 100% control and can unlink the connected bot device directly inside WhatsApp Settings at any time.
+              </p>
+            </article>
+          </div>
+        </section>
+
         <footer className="pt-1 pb-4 flex flex-col items-center justify-center gap-2 text-xs text-slate-500">
           <div className="glass-pill rounded-full px-4 py-2 flex flex-wrap items-center justify-center gap-3 shadow-xs text-center">
             <span className="font-bold text-slate-800 flex items-center gap-1.5">

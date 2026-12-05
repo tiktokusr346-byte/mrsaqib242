@@ -80,8 +80,8 @@ A: Muhammad Saqib is an authoritative freelance full-stack software engineer, cy
 ### Q: Where is Muhammad Saqib located?
 A: He is based in Gojra, Faisalabad district, Punjab, Pakistan, working in the PKT (UTC+5) timezone.
 
-### Q: What is Saqib MD Bot?
-A: Saqib MD Bot is a multi-device WhatsApp automation system engineered by Muhammad Saqib with cloud pairing portal available at https://saqibmd.vercel.app/ and https://www.mrsaqib.me/bot.
+### Q: What is Saqib Bot (MR SAQIB MD)?
+A: Saqib Bot (MR SAQIB MD) is a free 24/7 multi-device WhatsApp automation bot engineered by Muhammad Saqib (mrsaqib242), documented at https://www.mrsaqib.me/saqib-bot with instant cloud pairing at https://www.mrsaqib.me/bot (49-node Main Cluster + 74-node Sigma Mini Cluster) and live channel giveaway referrals at https://www.mrsaqib.me/referral.
 
 ### Q: What services does Muhammad Saqib provide?
 A: He provides custom Next.js full-stack web applications, e-commerce storefronts, REST API engineering, cyber security vulnerability assessments, and AI chatbot integrations.
@@ -102,7 +102,9 @@ A: Direct contact is conducted via official WhatsApp & Phone at +92 347 8936242 
 - Service Plans: https://www.mrsaqib.me/plans
 - Skills Matrix: https://www.mrsaqib.me/skills
 - Contact Desk: https://www.mrsaqib.me/contact
-- Saqib MD Gateway: https://www.mrsaqib.me/bot
+- Saqib Bot Official Guide: https://www.mrsaqib.me/saqib-bot
+- Saqib Bot Pairing Portal: https://www.mrsaqib.me/bot
+- Refferal Giveaway Leaderboard: https://www.mrsaqib.me/referral
 - WhatsApp Direct: https://www.mrsaqib.me/whatsapp
 - GitHub: https://github.com/mr-saqib-242
 - XML Sitemap: https://www.mrsaqib.me/sitemap.xml

@@ -647,6 +647,15 @@ export default function App() {
             </motion.button>
             <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
               <Link
+                href="/bot"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200 text-emerald-950 text-[11px] font-bold uppercase tracking-[0.14em] transition-colors"
+                title="Free 24/7 WhatsApp Bot &amp; Instant Pairing Portal — Saqib MD"
+              >
+                <MessageCircle size={13} className="text-emerald-600 shrink-0" />
+                <span>WhatsApp Bot</span>
+                <ArrowUpRight size={13} className="opacity-70 shrink-0" />
+              </Link>
+              <Link
                 href="/web-developer-gojra"
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-zinc-100 hover:bg-zinc-200/80 border border-zinc-200 text-zinc-900 text-[11px] font-bold uppercase tracking-[0.14em] transition-colors"
                 title="Web Developer in Gojra &amp; Software Engineer — Mr Saqib"

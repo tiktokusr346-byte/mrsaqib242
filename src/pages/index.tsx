@@ -8,7 +8,7 @@ export default function Home() {
       <Head>
         <title key="title">Mr Saqib (Saqib 242) | Web Developer in Gojra, Faisalabad &amp; AI Expert Pakistan</title>
         <meta key="description" name="description" content="Muhammad Saqib (Mr Saqib / Saqib 242) — Best Web Developer in Gojra, Faisalabad, Pakistan. High-performance Next.js web &amp; mobile apps, heavy backend engineering, technical SEO &amp; cyber security." />
-        <meta key="keywords" name="keywords" content="gojra developer, web developer gojra, web developer in gojra, best developer in gojra, mr saqib, mrsaqib242, saqib 242, web developer faisalabad, next.js developer pakistan, cyber security expert gojra" />
+        <meta key="keywords" name="keywords" content="gojra developer, web developer gojra, web developer in gojra, best developer in gojra, mr saqib, mrsaqib242, saqib 242, saqib bot, saqib whatsapp bot, saqib md bot, web developer faisalabad, next.js developer pakistan, cyber security expert gojra" />
         <link key="canonical" rel="canonical" href="https://www.mrsaqib.me/" />
 
         {/* Title Bar Icon & Favicons */}
