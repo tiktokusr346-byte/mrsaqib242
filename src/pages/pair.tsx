@@ -118,8 +118,6 @@ export default function PairPage() {
   const [countdown, setCountdown] = useState<number>(120);
   const [isConnected, setIsConnected] = useState<boolean>(false);
   const [referralSynced, setReferralSynced] = useState<boolean>(false);
-  const [syncingReferral, setSyncingReferral] = useState<boolean>(false);
-  const [syncNotice, setSyncNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const syncedPairKeyRef = useRef<string>('');
 
   // QR state
@@ -224,6 +222,42 @@ export default function PairPage() {
           })
         }).catch(() => {});
       }
+
+      // Auto-verify any pending/recent paired number stored in this browser (zero manual click needed)
+      try {
+        const rawPending = window.localStorage.getItem('saqib_pending_pair');
+        if (rawPending) {
+          const parsed = JSON.parse(rawPending);
+          const pendingPhone = String(parsed?.phone || '').replace(/[^0-9]/g, '');
+          const pendingEngine: 'main' | 'mini' = parsed?.engine === 'mini' ? 'mini' : 'main';
+          const pendingTs = Number(parsed?.ts || 0);
+          if (pendingPhone.length >= 10 && Date.now() - pendingTs < 24 * 60 * 60 * 1000) {
+            fetch('/api/referral/verify-pair', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                phone: pendingPhone,
+                refCode: resolved,
+                botType: pendingEngine,
+                deviceId: getOrCreateClientDeviceId(),
+                browserFp: getClientBrowserFingerprint()
+              })
+            })
+              .then((r) => r.json().catch(() => null))
+              .then((d) => {
+                if (d?.verified) {
+                  setReferralSynced(true);
+                  setIsConnected(true);
+                  setPairedNumber(pendingPhone);
+                  try { window.localStorage.removeItem('saqib_pending_pair'); } catch {}
+                }
+              })
+              .catch(() => {});
+          } else {
+            window.localStorage.removeItem('saqib_pending_pair');
+          }
+        }
+      } catch {}
     }
   }, []);
 
@@ -296,13 +330,11 @@ export default function PairPage() {
       const data = await res.json().catch(() => null);
       if (res.ok && data?.verified) {
         setReferralSynced(true);
+        try { window.localStorage.removeItem('saqib_pending_pair'); } catch {}
         addLog(`🏆 Giveaway Referral Verified for @${data.referrer || storedRef}!`, 'success');
         return { verified: true, referrer: data.referrer || storedRef, reason: data.reason };
       }
       syncedPairKeyRef.current = '';
-      if (data?.reason) {
-        addLog(`ℹ️ Referral check: ${data.reason}`, 'info');
-      }
       return { verified: false, reason: data?.reason || 'not_connected_on_cluster' };
     } catch {
       syncedPairKeyRef.current = '';
@@ -310,53 +342,12 @@ export default function PairPage() {
     }
   };
 
-  const handleSyncExistingReferral = async () => {
-    setSyncNotice(null);
-    setErrorText(null);
-    let cleanInput = phoneNumber.trim().replace(/[^0-9]/g, '');
-    if (cleanInput.startsWith('03') && cleanInput.length === 11) {
-      cleanInput = '92' + cleanInput.slice(1);
-    } else if (cleanInput.startsWith('3') && cleanInput.length === 10) {
-      cleanInput = '92' + cleanInput;
-    }
-    if (!cleanInput || cleanInput.length < 10) {
-      setSyncNotice({ type: 'error', text: 'Pehle apna paired WhatsApp number upar enter karein.' });
-      return;
-    }
-
-    setPhoneNumber(cleanInput);
-    setPairedNumber(cleanInput);
-    setSyncingReferral(true);
-    addLog(`🔍 Checking all 123 cloud nodes for +${cleanInput}...`, 'info');
-    const result = await verifyConnectedReferral(
-      cleanInput,
-      botEngine,
-      botEngine === 'mini' ? activeMiniNodeRef.current || '' : activeNodeRef.current || '',
-      true
-    );
-    setSyncingReferral(false);
-
-    if (result.verified) {
-      setIsConnected(true);
-      setSyncNotice({
-        type: 'success',
-        text: `✅ Verified! +1 Referral & Live Bot counted for @${result.referrer || activeRef}.`
-      });
-    } else {
-      setSyncNotice({
-        type: 'error',
-        text:
-          result.reason === 'not_connected_on_cluster'
-            ? 'Yeh number abhi kisi live bot node par connected nahi mila. Pehle Get Code se WhatsApp link karein.'
-            : `Sync nahi ho saka (${result.reason || 'try again'}).`
-      });
-    }
-  };
-
-  // Status Polling (Direct Browser -> Heroku for BOTH Main Bot & Mini Bot; serverless proxy only as fallback)
+  // Status Polling (Direct Browser -> Heroku for BOTH Main Bot & Mini Bot; serverless proxy + auto-verify as fallback)
   useEffect(() => {
     if (pairingCode && pairedNumber && !isConnected && countdown > 0) {
+      let tickCount = 0;
       pollTimerRef.current = setInterval(async () => {
+        tickCount++;
         try {
           let res: Response | null = null;
           let polledNodeUrl = '';
@@ -387,6 +378,18 @@ export default function PairPage() {
               const label = pairedEngine === 'mini' ? 'SIGMA MD Mini Bot' : 'MR SAQIB MD';
               addLog(`🎉 Connected! ${label} is online for +${pairedNumber}!`, 'success');
               verifyConnectedReferral(pairedNumber, pairedEngine, String(data.clusterNode || polledNodeUrl));
+              if (pollTimerRef.current) clearInterval(pollTimerRef.current);
+              return;
+            }
+          }
+
+          // Every 3rd poll (~13.5s), run full-cluster server verification in case connection landed on another node
+          if (tickCount % 3 === 0) {
+            const vr = await verifyConnectedReferral(pairedNumber, pairedEngine, polledNodeUrl, true);
+            if (vr.verified) {
+              setIsConnected(true);
+              const label = pairedEngine === 'mini' ? 'SIGMA MD Mini Bot' : 'MR SAQIB MD';
+              addLog(`🎉 Connected! ${label} is online for +${pairedNumber}!`, 'success');
               if (pollTimerRef.current) clearInterval(pollTimerRef.current);
             }
           }
@@ -677,6 +680,19 @@ export default function PairPage() {
     }
     const activeRefParam = cleanRef.length >= 3 && cleanRef.length <= 24 ? `&refq=${encodeURIComponent(cleanRef)}` : '';
 
+    if (cleanRef.length >= 3 && cleanRef.length <= 24 && typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(
+          'saqib_pending_pair',
+          JSON.stringify({ phone: cleanInput, engine: botEngine, ref: cleanRef, ts: Date.now() })
+        );
+      } catch {}
+      // Auto-check in background in case this WhatsApp number is already live on any cluster node
+      verifyConnectedReferral(cleanInput, botEngine, '', true).then((vr) => {
+        if (vr.verified) setIsConnected(true);
+      });
+    }
+
     // =========================================================================
     // MINI BOT MODE -> Direct Browser-to-Heroku (same as Main Bot, ZERO Vercel Fluid Compute!)
     // =========================================================================
@@ -711,10 +727,6 @@ export default function PairPage() {
             if (vr.verified) {
               alreadyConnectedSynced = true;
               setIsConnected(true);
-              setSyncNotice({
-                type: 'success',
-                text: `✅ Already connected! +1 Referral counted for @${vr.referrer || cleanRef}.`
-              });
             }
           }
           return false;
@@ -769,10 +781,6 @@ export default function PairPage() {
               if (vr.verified) {
                 alreadyConnectedSynced = true;
                 setIsConnected(true);
-                setSyncNotice({
-                  type: 'success',
-                  text: `✅ Already connected! +1 Referral counted for @${vr.referrer || cleanRef}.`
-                });
               }
             }
           }
@@ -1437,35 +1445,6 @@ export default function PairPage() {
                   )}
                 </div>
                 )}
-
-                {activeRef && (
-                  <div className="pt-1 flex flex-wrap items-center justify-between gap-2 text-left">
-                    <span className="text-[11px] font-semibold text-slate-500">
-                      Already paired WhatsApp? Sync to count for <strong className="text-sky-700">@{activeRef}</strong>:
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleSyncExistingReferral}
-                      disabled={syncingReferral || loading}
-                      className="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-[11px] font-extrabold transition cursor-pointer disabled:opacity-60 inline-flex items-center gap-1.5"
-                    >
-                      <i className={`fa-solid ${syncingReferral ? 'fa-spinner fa-spin' : 'fa-rotate'} text-[10px]`}></i>
-                      <span>{syncingReferral ? 'Scanning 123 Nodes...' : 'Sync Connected Bot'}</span>
-                    </button>
-                  </div>
-                )}
-
-                {syncNotice && (
-                  <div
-                    className={`p-2.5 rounded-xl text-xs font-bold text-left border ${
-                      syncNotice.type === 'success'
-                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                        : 'bg-amber-50 border-amber-200 text-amber-800'
-                    }`}
-                  >
-                    {syncNotice.text}
-                  </div>
-                )}
               </form>
 
               {/* Error Message */}
@@ -1513,19 +1492,19 @@ export default function PairPage() {
                     <span>Code expires in: </span>
                     <span className="font-mono text-emerald-700 font-extrabold">{countdown}s</span>
                   </div>
+                </div>
+              )}
 
-                  {isConnected && (
-                    <div className="mt-3 p-2.5 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-900 font-extrabold text-xs flex flex-col sm:flex-row items-center justify-center gap-1.5 text-center">
-                      <span className="inline-flex items-center gap-1.5">
-                        <i className="fa-solid fa-circle-check text-emerald-600 text-sm"></i>
-                        <span>🎉 WhatsApp Successfully Linked! Bot is now active 24/7.</span>
-                      </span>
-                      {referralSynced && activeRef && (
-                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-700 text-white text-[10px] font-black">
-                          +1 Referral Counted for @{activeRef}
-                        </span>
-                      )}
-                    </div>
+              {isConnected && (
+                <div className="mt-3 p-3 rounded-2xl bg-emerald-100 border border-emerald-300 text-emerald-900 font-extrabold text-xs flex flex-col sm:flex-row items-center justify-center gap-2 text-center shadow-xs">
+                  <span className="inline-flex items-center gap-1.5">
+                    <i className="fa-solid fa-circle-check text-emerald-600 text-sm"></i>
+                    <span>🎉 WhatsApp Successfully Linked! Bot is now active 24/7.</span>
+                  </span>
+                  {referralSynced && activeRef && (
+                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-700 text-white text-[10px] font-black">
+                      +1 Referral Counted for @{activeRef}
+                    </span>
                   )}
                 </div>
               )}
