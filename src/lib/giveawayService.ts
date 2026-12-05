@@ -184,6 +184,50 @@ export function hashIdentifier(value: string, namespace: string): string {
     .digest('hex');
 }
 
+export interface PairSnapshotPayload {
+  phone: string;
+  refCode: string;
+  botType: 'main' | 'mini';
+  nodeUrl: string;
+  baselineSessions: number;
+  exp: number;
+}
+
+export function signPairSnapshotToken(payload: Omit<PairSnapshotPayload, 'exp'>, ttlMs = 10 * 60 * 1000): string {
+  const full: PairSnapshotPayload = {
+    ...payload,
+    exp: Date.now() + ttlMs
+  };
+  const encoded = Buffer.from(JSON.stringify(full), 'utf8').toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', `${getHashSecret()}:pair_snapshot`)
+    .update(encoded)
+    .digest('base64url');
+  return `${encoded}.${sig}`;
+}
+
+export function verifyPairSnapshotToken(token: unknown): PairSnapshotPayload | null {
+  if (typeof token !== 'string' || !token.includes('.')) return null;
+  const [encoded, sig] = token.split('.', 2);
+  if (!encoded || !sig) return null;
+  const expectedSig = crypto
+    .createHmac('sha256', `${getHashSecret()}:pair_snapshot`)
+    .update(encoded)
+    .digest('base64url');
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expectedSig);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as PairSnapshotPayload;
+    if (!parsed || typeof parsed.exp !== 'number' || parsed.exp < Date.now()) return null;
+    if (!parsed.phone || !parsed.refCode || !parsed.nodeUrl) return null;
+    if (typeof parsed.baselineSessions !== 'number' || !Number.isFinite(parsed.baselineSessions)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 export function extractClientIp(req: NextApiRequest): string {
   const xff = req.headers['x-forwarded-for'];
   const raw = Array.isArray(xff)

@@ -119,6 +119,7 @@ export default function PairPage() {
   const [isConnected, setIsConnected] = useState<boolean>(false);
   const [referralSynced, setReferralSynced] = useState<boolean>(false);
   const syncedPairKeyRef = useRef<string>('');
+  const pairTokenRef = useRef<string>('');
 
   // QR state
   const [qrLoading, setQrLoading] = useState(false);
@@ -239,6 +240,7 @@ export default function PairPage() {
                 phone: pendingPhone,
                 refCode: resolved,
                 botType: pendingEngine,
+                pairToken: typeof parsed?.pairToken === 'string' ? parsed.pairToken : '',
                 deviceId: getOrCreateClientDeviceId(),
                 browserFp: getClientBrowserFingerprint()
               })
@@ -279,11 +281,45 @@ export default function PairPage() {
     }
   }, [pairingCode, countdown, isConnected]);
 
+  const capturePrePairSnapshot = async (
+    phone: string,
+    engine: 'main' | 'mini',
+    refCode: string,
+    nodeUrl: string
+  ) => {
+    if (!refCode || refCode.length < 3 || !nodeUrl) return;
+    try {
+      const res = await fetch('/api/referral/start-pair', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone,
+          refCode,
+          botType: engine,
+          nodeUrl,
+          deviceId: getOrCreateClientDeviceId(),
+          browserFp: getClientBrowserFingerprint()
+        })
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.pairToken) {
+        pairTokenRef.current = String(data.pairToken);
+        try {
+          window.localStorage.setItem(
+            'saqib_pending_pair',
+            JSON.stringify({ phone, engine, ref: refCode, pairToken: data.pairToken, ts: Date.now() })
+          );
+        } catch {}
+      }
+    } catch {}
+  };
+
   const verifyConnectedReferral = async (
     phone: string,
     engine: 'main' | 'mini',
     nodeUrl?: string,
-    forceRetry = false
+    forceRetry = false,
+    scanAll = true
   ): Promise<{ verified: boolean; reason?: string; referrer?: string }> => {
     let cleanPhone = String(phone || '').replace(/[^0-9]/g, '');
     if (cleanPhone.startsWith('03') && cleanPhone.length === 11) {
@@ -323,6 +359,8 @@ export default function PairPage() {
           refCode: storedRef,
           botType: engine,
           nodeUrl: nodeUrl || '',
+          pairToken: pairTokenRef.current || '',
+          scanAll,
           deviceId,
           browserFp
         })
@@ -383,9 +421,16 @@ export default function PairPage() {
             }
           }
 
-          // Every 3rd poll (~13.5s), run full-cluster server verification in case connection landed on another node
-          if (tickCount % 3 === 0) {
-            const vr = await verifyConnectedReferral(pairedNumber, pairedEngine, polledNodeUrl, true);
+          // Fast server check on every tick when pairToken is ready (detects Main Bot /health delta in ~4.5s),
+          // plus full 123-node cluster scan every 3rd tick (~13.5s)
+          if (pairTokenRef.current || tickCount % 3 === 0) {
+            const vr = await verifyConnectedReferral(
+              pairedNumber,
+              pairedEngine,
+              polledNodeUrl,
+              true,
+              tickCount % 3 === 0
+            );
             if (vr.verified) {
               setIsConnected(true);
               const label = pairedEngine === 'mini' ? 'SIGMA MD Mini Bot' : 'MR SAQIB MD';
@@ -670,6 +715,7 @@ export default function PairPage() {
     setIsConnected(false);
     setReferralSynced(false);
     syncedPairKeyRef.current = '';
+    pairTokenRef.current = '';
 
     let cleanRef = activeRef;
     if (!cleanRef && typeof window !== 'undefined') {
@@ -798,6 +844,9 @@ export default function PairPage() {
         const formatted = clean.length === 8 ? `${clean.slice(0, 4)}-${clean.slice(4)}` : finalMiniCode;
         setRawCode(clean);
         setPairingCode(formatted);
+        if (cleanRef.length >= 3 && cleanRef.length <= 24 && activeMiniNodeRef.current) {
+          capturePrePairSnapshot(cleanInput, 'mini', cleanRef, activeMiniNodeRef.current);
+        }
         addLog(`🔑 [${resolvedMiniNodeLabel}] Pairing Code Generated: ${formatted}`, 'success');
         if (typeof window !== 'undefined') {
           window.requestAnimationFrame(() => {
@@ -887,6 +936,9 @@ export default function PairPage() {
       const clean = finalCode.replace(/[^A-Za-z0-9]/g, '');
       const formatted = clean.length === 8 ? `${clean.slice(0, 4)}-${clean.slice(4)}` : finalCode;
       setPairingCode(formatted);
+      if (cleanRef.length >= 3 && cleanRef.length <= 24 && activeNodeRef.current) {
+        capturePrePairSnapshot(cleanInput, 'main', cleanRef, activeNodeRef.current);
+      }
       addLog(`🔑 [${successfulNode.short}] Pairing Code Generated: ${formatted}`, 'success');
       if (typeof window !== 'undefined') {
         window.requestAnimationFrame(() => {

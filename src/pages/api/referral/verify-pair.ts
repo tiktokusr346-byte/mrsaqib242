@@ -5,7 +5,8 @@ import {
   normalizePhoneDigits,
   normalizeUsername,
   recordBotConnectionEvent,
-  resolveVisitorIdentity
+  resolveVisitorIdentity,
+  verifyPairSnapshotToken
 } from '../../../lib/giveawayService';
 import { MAIN_CLUSTER_NODES, resolveAllowedMainNodeUrl } from '../../../lib/mainClusterNodes';
 import { MINI_CLUSTER_URLS, resolveAllowedMiniNodeUrl } from '../../../lib/miniClusterNodes';
@@ -93,17 +94,47 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     const allowlistResolver = requestedBotType === 'mini' ? resolveAllowedMiniNodeUrl : resolveAllowedMainNodeUrl;
     const primaryNode = allowlistResolver(body.nodeUrl || body.clusterNode);
+    const pairSnapshot = verifyPairSnapshotToken(body.pairToken);
+    const scanAll = body.scanAll !== false;
 
     let confirmedNode: string | null = null;
     let detectedBotType: 'main' | 'mini' = requestedBotType;
 
     if (primaryNode) {
-      const ok = await checkNodeLiveStatus(primaryNode, cleanPhone, 4500);
+      const ok = await checkNodeLiveStatus(primaryNode, cleanPhone, 4000);
       if (ok) confirmedNode = primaryNode;
     }
 
-    // Check ALL remaining nodes in the requested cluster first (strictly allowlisted, batched for speed)
-    if (!confirmedNode) {
+    // For Main Bot workers that only track activeSessions/pairedSessions on /health (not per-phone status),
+    // verify using the server-signed pre-pair baseline snapshot -> live session count strictly increased!
+    if (
+      !confirmedNode &&
+      pairSnapshot &&
+      pairSnapshot.phone === cleanPhone &&
+      pairSnapshot.refCode === cleanRef
+    ) {
+      try {
+        const hRes = await fetch(`${pairSnapshot.nodeUrl}/health`, {
+          signal: AbortSignal.timeout(4000),
+          cache: 'no-store'
+        });
+        if (hRes.ok) {
+          const hJson = await hRes.json().catch(() => null);
+          const active = typeof hJson?.activeSessions === 'number' ? hJson.activeSessions : 0;
+          const paired = typeof hJson?.pairedSessions === 'number' ? hJson.pairedSessions : 0;
+          const currentSessions = Math.max(active, paired);
+          if (currentSessions > pairSnapshot.baselineSessions) {
+            confirmedNode = pairSnapshot.nodeUrl;
+            detectedBotType = pairSnapshot.botType;
+          }
+        }
+      } catch {
+        // ignore transient health timeout
+      }
+    }
+
+    // Check ALL remaining nodes in the requested cluster (strictly allowlisted, batched for speed)
+    if (!confirmedNode && scanAll) {
       const primaryPool = (requestedBotType === 'mini' ? MINI_CLUSTER_URLS : MAIN_CLUSTER_NODES).filter(
         (u) => u !== primaryNode
       );
@@ -111,7 +142,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     // Cross-cluster fallback: if user paired on Mini while Main was selected (or vice versa)
-    if (!confirmedNode) {
+    if (!confirmedNode && scanAll) {
       const secondaryType: 'main' | 'mini' = requestedBotType === 'mini' ? 'main' : 'mini';
       const secondaryPool = secondaryType === 'mini' ? MINI_CLUSTER_URLS : MAIN_CLUSTER_NODES;
       const secondaryHit = await findConnectedNodeInPool(secondaryPool, cleanPhone, 25, 3000);
