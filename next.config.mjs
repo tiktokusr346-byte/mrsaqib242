@@ -21,28 +21,33 @@ const nextConfig = {
   async redirects() {
     return [
       {
+        source: '/bot',
+        destination: 'https://www.botmd.site/',
+        permanent: true,
+      },
+      {
         source: '/saqibmd',
-        destination: '/bot',
+        destination: 'https://www.botmd.site/',
         permanent: true,
       },
       {
         source: '/saqibbot',
-        destination: '/bot',
+        destination: 'https://www.botmd.site/',
         permanent: true,
       },
       {
         source: '/bot-md',
-        destination: '/bot',
+        destination: 'https://www.botmd.site/',
         permanent: true,
       },
       {
         source: '/whatsapp-bot',
-        destination: '/bot',
+        destination: 'https://www.botmd.site/',
         permanent: true,
       },
       {
         source: '/free-whatsapp-bot',
-        destination: '/bot',
+        destination: 'https://www.botmd.site/',
         permanent: true,
       },
       {
