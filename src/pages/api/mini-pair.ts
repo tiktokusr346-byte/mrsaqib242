@@ -5,7 +5,7 @@ import {
   resolveAllowedMiniNodeUrl
 } from '../../lib/miniClusterNodes';
 
-const PORTAL_URL = (process.env.SIGMA_PORTAL_URL || 'https://sigmamini.vercel.app').trim().replace(/\/+$/, '');
+const PORTAL_URL = (process.env.SIGMA_PORTAL_URL || '').trim().replace(/\/+$/, '');
 
 function sanitizePhoneNumber(input: string): string {
   let cleaned = (input || '').replace(/[^0-9]/g, '');
@@ -270,53 +270,55 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
   }
 
-  // 1) Primary: route via SIGMA MINI Portal public pool (Default SIGMA MD + Supabase referral tracking across 28 workers)
-  try {
-    const portalRes = await fetch(`${PORTAL_URL}/api/tenant/pair`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        phone: number,
-        mode: 'pool',
-        refCode,
-        force
-      }),
-      signal: AbortSignal.timeout(20000)
-    });
-
-    const portalJson = await portalRes.json().catch(() => null);
-    const codeRaw = portalJson?.pairingCode || portalJson?.cleanCode || portalJson?.code || '';
-    if (portalRes.ok && portalJson?.success && codeRaw) {
-      const clean = String(codeRaw).toUpperCase().replace(/[^A-Z0-9]/g, '');
-      return res.status(200).json({
-        success: true,
-        code: formatCode(clean),
-        rawCode: clean,
-        number: String(portalJson.number || number),
-        botName: 'SIGMA MD',
-        ...(portalJson.clusterNode ? { clusterNode: String(portalJson.clusterNode) } : {})
+  // 1) Optional Portal routing only when SIGMA_PORTAL_URL is explicitly configured
+  if (PORTAL_URL) {
+    try {
+      const portalRes = await fetch(`${PORTAL_URL}/api/tenant/pair`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone: number,
+          mode: 'pool',
+          refCode,
+          force
+        }),
+        signal: AbortSignal.timeout(12000)
       });
-    }
 
-    // Preserve explicit 4xx client errors (400 / 409 already connected / 429 rate limit)
-    if (portalRes.status >= 400 && portalRes.status < 500 && portalJson?.error) {
-      return res.status(portalRes.status).json({
-        success: false,
-        alreadyConnected: Boolean(portalJson.alreadyConnected || portalRes.status === 409),
-        error: portalJson.error
-      });
+      const portalJson = await portalRes.json().catch(() => null);
+      const codeRaw = portalJson?.pairingCode || portalJson?.cleanCode || portalJson?.code || '';
+      if (portalRes.ok && portalJson?.success && codeRaw) {
+        const clean = String(codeRaw).toUpperCase().replace(/[^A-Z0-9]/g, '');
+        return res.status(200).json({
+          success: true,
+          code: formatCode(clean),
+          rawCode: clean,
+          number: String(portalJson.number || number),
+          botName: 'SIGMA MD',
+          ...(portalJson.clusterNode ? { clusterNode: String(portalJson.clusterNode) } : {})
+        });
+      }
+
+      // Preserve explicit 4xx client errors (400 / 409 already connected / 429 rate limit)
+      if (portalRes.status >= 400 && portalRes.status < 500 && portalJson?.error) {
+        return res.status(portalRes.status).json({
+          success: false,
+          alreadyConnected: Boolean(portalJson.alreadyConnected || portalRes.status === 409),
+          error: portalJson.error
+        });
+      }
+    } catch {
+      // Fall back to direct Mini cluster pairing below
     }
-  } catch {
-    // Fall back to direct 28-node smart cluster pairing below
   }
 
-  // 2) Bounded Fallback: sample up to 10 Mini Bot servers (avoid probing 70+ nodes inside Fluid Compute)
+  // 2) Direct Mini Bot cluster pairing (sample up to 18 Mini nodes cleanly inside Fluid Compute)
   try {
     const shuffledPool = [...allMiniNodes]
       .filter((u) => u !== preferredNode)
       .sort(() => Math.random() - 0.5)
-      .slice(0, 10);
-    const healthSnapshots = await mapBatched(shuffledPool, 10, (u) => probeMiniNodeHealth(u, 2500));
+      .slice(0, 18);
+    const healthSnapshots = await mapBatched(shuffledPool, 18, (u) => probeMiniNodeHealth(u, 2200));
     const onlineAccepting = healthSnapshots
       .filter((s) => s.online && s.acceptingPairs && s.url !== preferredNode)
       .sort((a, b) => (a.active - b.active) || (a.mem - b.mem));

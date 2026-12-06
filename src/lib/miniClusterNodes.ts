@@ -86,7 +86,14 @@ const RAW_MINI_NODE_ENTRIES: Array<{ id: string; label: string; url: string }> =
   { id: 'm71', label: 'Mini-73', url: 'https://sigmamd73-c0e11a9200b5.herokuapp.com' },
   { id: 'm72', label: 'Mini-74', url: 'https://sigmamd74-98481a8e11e7.herokuapp.com' },
   { id: 'm73', label: 'Mini-75', url: 'https://sigmamd75-867a657849c4.herokuapp.com' },
-  { id: 'm74', label: 'Mini-76', url: 'https://sigmamd76-46d3ed79badd.herokuapp.com' }
+  { id: 'm74', label: 'Mini-76', url: 'https://sigmamd76-46d3ed79badd.herokuapp.com' },
+  { id: 'm75', label: 'Mini-30', url: 'https://sigmamd30-90fc78e870f0.herokuapp.com' },
+  { id: 'm76', label: 'Mini-77', url: 'https://sigmamd77-9b3548e6f658.herokuapp.com' },
+  { id: 'm77', label: 'Mini-78', url: 'https://sigmamd78-66854bfed41d.herokuapp.com' },
+  { id: 'm78', label: 'Mini-79', url: 'https://sigmamd79-074224addbaf.herokuapp.com' },
+  { id: 'm79', label: 'Mini-80', url: 'https://sigmamd80-ec69caf44b20.herokuapp.com' },
+  { id: 'm80', label: 'Mini-81', url: 'https://sigmamd81-68b92dba5fa9.herokuapp.com' },
+  { id: 'm81', label: 'Mini-82', url: 'https://sigmamd82-720c1287bbf4.herokuapp.com' }
 ];
 
 export const MINI_CLUSTER_CONFIG: Record<string, MiniClusterNode> = Object.fromEntries(

@@ -100,7 +100,7 @@ const COMMAND_LIST: CommandItem[] = [
 export default function PairPage() {
   const router = useRouter();
   const isAliasBotRoute = router.pathname !== '/bot';
-  const [botEngine, setBotEngine] = useState<'main' | 'mini'>('main');
+  const [botEngine, setBotEngine] = useState<'main' | 'mini'>('mini');
   const [activeRef, setActiveRef] = useState<string>('');
   const [activeTab, setActiveTab] = useState<'code' | 'qr'>('code');
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -111,13 +111,15 @@ export default function PairPage() {
   const [pairingCode, setPairingCode] = useState<string | null>(null);
   const [rawCode, setRawCode] = useState<string | null>(null);
   const [pairedNumber, setPairedNumber] = useState<string | null>(null);
-  const [pairedEngine, setPairedEngine] = useState<'main' | 'mini'>('main');
+  const [pairedEngine, setPairedEngine] = useState<'main' | 'mini'>('mini');
   const [errorText, setErrorText] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   const [countdown, setCountdown] = useState<number>(120);
   const [isConnected, setIsConnected] = useState<boolean>(false);
   const [referralSynced, setReferralSynced] = useState<boolean>(false);
+  const [manualVerifying, setManualVerifying] = useState<boolean>(false);
+  const [manualVerifyMsg, setManualVerifyMsg] = useState<string | null>(null);
   const syncedPairKeyRef = useRef<string>('');
   const pairTokenRef = useRef<string>('');
 
@@ -132,7 +134,7 @@ export default function PairPage() {
   const [miniCluster, setMiniCluster] = useState<Record<string, MiniClusterNode>>(MINI_CLUSTER_CONFIG);
   const [selectedMiniServerMode, setSelectedMiniServerMode] = useState<string>('auto');
   const [showMiniServersGrid, setShowMiniServersGrid] = useState<boolean>(false);
-  const [activeClusterView, setActiveClusterView] = useState<'main' | 'mini'>('main');
+  const [activeClusterView, setActiveClusterView] = useState<'main' | 'mini'>('mini');
   const autoCounterRef = useRef<number>(0);
 
   // Telemetry & Device State
@@ -422,15 +424,14 @@ export default function PairPage() {
             }
           }
 
-          // Fast server check on every tick when pairToken is ready (detects Main Bot /health delta in ~4.5s),
-          // plus full 123-node cluster scan every 3rd tick (~13.5s)
-          if (pairTokenRef.current || tickCount % 3 === 0) {
+          // Scan cluster every 3rd tick (~13.5s) as fallback in case direct status endpoint wasn't reachable
+          if (tickCount % 3 === 0) {
             const vr = await verifyConnectedReferral(
               pairedNumber,
               pairedEngine,
               polledNodeUrl,
               true,
-              tickCount % 3 === 0
+              true
             );
             if (vr.verified) {
               setIsConnected(true);
@@ -447,6 +448,57 @@ export default function PairPage() {
       };
     }
   }, [pairingCode, pairedNumber, pairedEngine, isConnected, countdown, cluster]);
+
+  // Mobile background-resume recovery: browsers pause setInterval while user opens WhatsApp.
+  // Immediately verify live cluster status when user switches back to this tab.
+  useEffect(() => {
+    if (!pairedNumber || referralSynced) return;
+    const triggerResumeVerify = async () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      const targetNode =
+        pairedEngine === 'mini'
+          ? activeMiniNodeRef.current || MINI_CLUSTER_CONFIG.m1.url
+          : activeNodeRef.current || cluster.s1.url;
+      const vr = await verifyConnectedReferral(pairedNumber, pairedEngine, targetNode, true, true);
+      if (vr.verified) {
+        setIsConnected(true);
+        setManualVerifyMsg(`✅ +1 Referral Counted for @${vr.referrer || activeRef}!`);
+      }
+    };
+    window.addEventListener('focus', triggerResumeVerify);
+    document.addEventListener('visibilitychange', triggerResumeVerify);
+    return () => {
+      window.removeEventListener('focus', triggerResumeVerify);
+      document.removeEventListener('visibilitychange', triggerResumeVerify);
+    };
+  }, [pairedNumber, pairedEngine, referralSynced, activeRef, cluster]);
+
+  const handleManualVerify = async () => {
+    if (!pairedNumber || manualVerifying) return;
+    setManualVerifying(true);
+    setManualVerifyMsg(null);
+    try {
+      const targetNode =
+        pairedEngine === 'mini'
+          ? activeMiniNodeRef.current || MINI_CLUSTER_CONFIG.m1.url
+          : activeNodeRef.current || cluster.s1.url;
+      const vr = await verifyConnectedReferral(pairedNumber, pairedEngine, targetNode, true, true);
+      if (vr.verified) {
+        setIsConnected(true);
+        setManualVerifyMsg(`✅ Verified! +1 Referral counted for @${vr.referrer || activeRef || 'referrer'}.`);
+      } else if (vr.reason === 'no_referral_attached') {
+        setManualVerifyMsg('ℹ️ Bot linked! No active referral username was attached to this browser session.');
+      } else if (vr.reason === 'self_referral_blocked') {
+        setManualVerifyMsg('⚠️ Self-referral blocked (same device/IP as link owner).');
+      } else if (vr.reason === 'not_connected_on_cluster') {
+        setManualVerifyMsg('⏳ Still waiting for WhatsApp link confirmation — make sure code is entered in WhatsApp Linked Devices, then tap again.');
+      } else {
+        setManualVerifyMsg(`ℹ️ Status: ${vr.reason || 'pending'}`);
+      }
+    } finally {
+      setManualVerifying(false);
+    }
+  };
 
   // Ping Health & Latency for all 49 Cluster Nodes
   useEffect(() => {
@@ -1251,19 +1303,17 @@ export default function PairPage() {
           <div className="flex items-center gap-2 w-full sm:w-auto justify-start sm:justify-end flex-wrap">
             <a
               href="/referral"
-              className="px-3 py-1.5 rounded-xl text-xs font-extrabold text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 shadow-xs flex items-center gap-1.5 transition active:scale-95"
+              className="px-3.5 py-1.5 rounded-xl text-xs font-extrabold text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 shadow-xs flex items-center gap-1.5 transition active:scale-95"
             >
               <i className="fa-solid fa-gift text-[11px] text-amber-700"></i>
-              <span>Refferal Giveaway</span>
+              <span>Referral Giveaway</span>
             </a>
             <a
-              href={`https://sigmamini.vercel.app/create${activeRef ? `?ref=${encodeURIComponent(activeRef)}` : ''}`}
-              target="_blank"
-              rel="noopener noreferrer"
+              href="/referral#leaderboard"
               className="px-3.5 py-1.5 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r from-blue-600 via-sky-500 to-teal-500 shadow-sm hover:opacity-95 flex items-center gap-1.5 transition active:scale-95"
             >
-              <i className="fa-solid fa-wand-magic-sparkles text-[11px]"></i>
-              <span>Create Your Bot</span>
+              <i className="fa-solid fa-trophy text-[11px]"></i>
+              <span>Live Leaderboard</span>
             </a>
             <a
               href="https://www.mrsaqib.me"
@@ -1456,7 +1506,7 @@ export default function PairPage() {
               <span>
                 {botEngine === 'main'
                   ? 'Main Bot selected: 8-Digit Code, Custom Code aur QR Scan teeno available hain.'
-                  : 'Mini Bot selected: Ultra-fast 8-Digit Code connection (28 Mini Servers).'}
+                  : `Mini Bot selected: Ultra-fast 8-Digit Code connection (${Object.keys(miniCluster).length} Mini Servers).`}
               </span>
             </div>
           </div>
@@ -1601,6 +1651,23 @@ export default function PairPage() {
                     <span>Code expires in: </span>
                     <span className="font-mono text-emerald-700 font-extrabold">{countdown}s</span>
                   </div>
+
+                  {activeRef && pairedNumber && !referralSynced && (
+                    <div className="mt-3 pt-3 border-t border-emerald-200/70 flex flex-col items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleManualVerify}
+                        disabled={manualVerifying}
+                        className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs shadow-sm transition active:scale-95 flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+                      >
+                        <i className={`fa-solid ${manualVerifying ? 'fa-spinner fa-spin' : 'fa-shield-check'} text-xs`}></i>
+                        <span>{manualVerifying ? 'Checking Live Connection...' : `Already Linked on WhatsApp? Verify @${activeRef} Referral`}</span>
+                      </button>
+                      {manualVerifyMsg && (
+                        <p className="text-[11px] font-bold text-slate-700 max-w-md">{manualVerifyMsg}</p>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1614,6 +1681,16 @@ export default function PairPage() {
                     <span className="px-2.5 py-0.5 rounded-full bg-emerald-700 text-white text-[10px] font-black">
                       +1 Referral Counted for @{activeRef}
                     </span>
+                  )}
+                  {!referralSynced && activeRef && pairedNumber && (
+                    <button
+                      type="button"
+                      onClick={handleManualVerify}
+                      disabled={manualVerifying}
+                      className="px-3 py-1 rounded-full bg-amber-500 hover:bg-amber-600 text-slate-950 text-[10px] font-black cursor-pointer"
+                    >
+                      {manualVerifying ? 'Verifying...' : `Count @${activeRef} Referral`}
+                    </button>
                   )}
                 </div>
               )}
@@ -1688,30 +1765,28 @@ export default function PairPage() {
         </section>
 
         {/* =================================================================== */}
-        {/* 2.5 CREATE YOUR OWN BRANDED BOT STUDIO CTA (Redirects to SIGMA MINI) */}
+        {/* 2.5 GIVEAWAY LEADERBOARD & REFERRAL LINK GENERATOR CTA              */}
         {/* =================================================================== */}
         <section className="glass-slab p-4 sm:p-5 border border-sky-200/80 shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-gradient-to-r from-white/90 via-sky-50/80 to-emerald-50/80">
           <div className="min-w-0">
-            <div className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-sky-700 mb-0.5">
-              <i className="fa-solid fa-wand-magic-sparkles"></i>
-              <span>SIGMA MINI BOT STUDIO</span>
+            <div className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-amber-700 mb-0.5">
+              <i className="fa-solid fa-trophy"></i>
+              <span>LIVE REFERRAL GIVEAWAY · PKR 1,000 PRIZE POOL</span>
             </div>
             <h3 className="text-sm sm:text-base font-extrabold text-slate-900">
-              Apna Khud Ka Branded Bot &amp; Custom Pair Website Banayein
+              Apna Free Referral Link Banayein &amp; Har Friend Connection Par +1 Point Jeetein
             </h3>
             <p className="text-[11px] sm:text-xs text-slate-600 mt-0.5">
-              1 Free Custom Bot slot + 15 referrals par strict 8 PRO Bots unlock — apna Bot Name, DP aur Owner set karein.
+              Zero signup required — apna username claim karein aur friends ko Mini ya Main Bot link karwayein.
             </p>
           </div>
           <a
-            href={`https://sigmamini.vercel.app/create${activeRef ? `?ref=${encodeURIComponent(activeRef)}` : ''}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-full sm:w-auto px-5 py-2.5 rounded-2xl bg-gradient-to-r from-blue-600 via-sky-500 to-teal-500 hover:opacity-95 text-white font-black text-xs sm:text-sm shadow-md shadow-sky-500/20 flex items-center justify-center gap-2 shrink-0 transition active:scale-95"
+            href="/referral"
+            className="w-full sm:w-auto px-5 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:opacity-95 text-white font-black text-xs sm:text-sm shadow-md shadow-amber-500/20 flex items-center justify-center gap-2 shrink-0 transition active:scale-95"
           >
-            <i className="fa-solid fa-wand-magic-sparkles text-xs"></i>
-            <span>Create Bot on SIGMA MINI</span>
-            <i className="fa-solid fa-arrow-up-right-from-square text-[11px]"></i>
+            <i className="fa-solid fa-gift text-xs"></i>
+            <span>Open Referral Giveaway</span>
+            <i className="fa-solid fa-arrow-right text-[11px]"></i>
           </a>
         </section>
 

@@ -109,31 +109,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       if (ok) confirmedNode = primaryNode;
     }
 
-    // For Main Bot workers that only track activeSessions/pairedSessions on /health (not per-phone status),
-    // verify using the server-signed pre-pair baseline snapshot -> live session count strictly increased!
+    // If pairSnapshot points to a specific node not yet checked, verify live WhatsApp connection directly on that node.
+    // Never trust raw /health activeSessions/pairedSessions deltas because Main Bot increments counts before link completes.
     if (
       !confirmedNode &&
       pairSnapshot &&
       pairSnapshot.phone === cleanPhone &&
-      pairSnapshot.refCode === cleanRef
+      pairSnapshot.refCode === cleanRef &&
+      pairSnapshot.nodeUrl !== primaryNode
     ) {
-      try {
-        const hRes = await fetch(`${pairSnapshot.nodeUrl}/health`, {
-          signal: AbortSignal.timeout(4000),
-          cache: 'no-store'
-        });
-        if (hRes.ok) {
-          const hJson = await hRes.json().catch(() => null);
-          const active = typeof hJson?.activeSessions === 'number' ? hJson.activeSessions : 0;
-          const paired = typeof hJson?.pairedSessions === 'number' ? hJson.pairedSessions : 0;
-          const currentSessions = Math.max(active, paired);
-          if (currentSessions > pairSnapshot.baselineSessions) {
-            confirmedNode = pairSnapshot.nodeUrl;
-            detectedBotType = pairSnapshot.botType;
-          }
-        }
-      } catch {
-        // ignore transient health timeout
+      const ok = await checkNodeLiveStatus(pairSnapshot.nodeUrl, cleanPhone, 4000);
+      if (ok) {
+        confirmedNode = pairSnapshot.nodeUrl;
+        detectedBotType = pairSnapshot.botType;
       }
     }
 
