@@ -1302,6 +1302,15 @@ export default function PairPage() {
 
           <div className="flex items-center gap-2 w-full sm:w-auto justify-start sm:justify-end flex-wrap">
             <a
+              href={`https://sigmamini.vercel.app/create${activeRef ? `?ref=${encodeURIComponent(activeRef)}` : ''}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3.5 py-1.5 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r from-emerald-600 via-teal-500 to-cyan-500 shadow-sm hover:opacity-95 flex items-center gap-1.5 transition active:scale-95"
+            >
+              <i className="fa-solid fa-robot text-[11px]"></i>
+              <span>Create Your Own Bot</span>
+            </a>
+            <a
               href="/referral"
               className="px-3.5 py-1.5 rounded-xl text-xs font-extrabold text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 shadow-xs flex items-center gap-1.5 transition active:scale-95"
             >
@@ -1780,14 +1789,26 @@ export default function PairPage() {
               Zero signup required — apna username claim karein aur friends ko Mini ya Main Bot link karwayein.
             </p>
           </div>
-          <a
-            href="/referral"
-            className="w-full sm:w-auto px-5 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:opacity-95 text-white font-black text-xs sm:text-sm shadow-md shadow-amber-500/20 flex items-center justify-center gap-2 shrink-0 transition active:scale-95"
-          >
-            <i className="fa-solid fa-gift text-xs"></i>
-            <span>Open Referral Giveaway</span>
-            <i className="fa-solid fa-arrow-right text-[11px]"></i>
-          </a>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0 w-full sm:w-auto">
+            <a
+              href={`https://sigmamini.vercel.app/create${activeRef ? `?ref=${encodeURIComponent(activeRef)}` : ''}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-500 to-cyan-500 hover:opacity-95 text-white font-black text-xs sm:text-sm shadow-md shadow-emerald-500/20 flex items-center justify-center gap-2 shrink-0 transition active:scale-95"
+            >
+              <i className="fa-solid fa-robot text-xs"></i>
+              <span>Create Your Own Bot</span>
+              <i className="fa-solid fa-arrow-up-right-from-square text-[11px]"></i>
+            </a>
+            <a
+              href="/referral"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:opacity-95 text-white font-black text-xs sm:text-sm shadow-md shadow-amber-500/20 flex items-center justify-center gap-2 shrink-0 transition active:scale-95"
+            >
+              <i className="fa-solid fa-gift text-xs"></i>
+              <span>Open Referral Giveaway</span>
+              <i className="fa-solid fa-arrow-right text-[11px]"></i>
+            </a>
+          </div>
         </section>
 
         {/* =================================================================== */}
