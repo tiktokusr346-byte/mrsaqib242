@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { validateRequestOrigin } from '../../../lib/serverAdminAuth';
+import { validatePublicPortalOrigin } from '../../../lib/serverAdminAuth';
 import {
   checkPublicRateLimit,
   normalizePhoneDigits,
@@ -26,7 +26,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(405).json({ success: false, error: 'Method not allowed' });
   }
 
-  if (!validateRequestOrigin(req)) {
+  if (!validatePublicPortalOrigin(req)) {
     return res.status(403).json({ success: false, error: 'Forbidden origin.' });
   }
 

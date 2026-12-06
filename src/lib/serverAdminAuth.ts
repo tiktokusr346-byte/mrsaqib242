@@ -332,12 +332,13 @@ export async function registerSuccessfulLogin(clientIp: string): Promise<void> {
 }
 
 // CSRF & Request Origin Validation
-export function validateRequestOrigin(req: NextApiRequest): boolean {
+export function validateRequestOrigin(req: NextApiRequest, extraAllowedHosts: string[] = []): boolean {
   const host = req.headers['host'];
   const origin = req.headers['origin'];
   const referer = req.headers['referer'];
   const method = (req.method || 'GET').toUpperCase();
   const isStateChanging = ['POST', 'PUT', 'DELETE', 'PATCH'].includes(method);
+  const allowedHosts = new Set([host, ...extraAllowedHosts].filter(Boolean) as string[]);
 
   if (process.env.NODE_ENV === 'production' && isStateChanging) {
     if (!origin && !referer) {
@@ -348,7 +349,7 @@ export function validateRequestOrigin(req: NextApiRequest): boolean {
   if (origin) {
     try {
       const originHost = new URL(origin).host;
-      if (originHost === host) return true;
+      if (allowedHosts.has(originHost)) return true;
     } catch {
       return false;
     }
@@ -357,13 +358,17 @@ export function validateRequestOrigin(req: NextApiRequest): boolean {
   if (referer) {
     try {
       const refererHost = new URL(referer).host;
-      if (refererHost === host) return true;
+      if (allowedHosts.has(refererHost)) return true;
     } catch {
       return false;
     }
   }
 
   return !isStateChanging || process.env.NODE_ENV !== 'production';
+}
+
+export function validatePublicPortalOrigin(req: NextApiRequest): boolean {
+  return validateRequestOrigin(req, ['botmd.site', 'www.botmd.site', 'mrsaqib.me', 'www.mrsaqib.me']);
 }
 
 // HttpOnly, Secure, SameSite=Strict Cookie Management
