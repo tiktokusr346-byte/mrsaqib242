@@ -158,27 +158,35 @@ export default function ReferralGiveawayPage() {
     return did;
   }, []);
 
-  const loadLeaderboard = useCallback(async (did: string, bfp: string, search = '') => {
+  const loadLeaderboard = useCallback(async (_did: string, _bfp: string, search = '') => {
     setLoadingBoard(true);
     try {
       const qs = new URLSearchParams({ limit: '50' });
-      if (did) qs.set('deviceId', did);
-      if (bfp) qs.set('browserFp', bfp);
-      if (search.trim()) qs.set('search', search.trim());
-      const res = await fetch(`/api/referral/leaderboard?${qs.toString()}`, { cache: 'no-store' });
+      const trimmedSearch = search.trim();
+      if (trimmedSearch) qs.set('search', trimmedSearch);
+      const res = await fetch(`/api/referral/leaderboard?${qs.toString()}`);
       const data = await res.json();
       if (res.ok && data.success) {
         if (data.config) setConfig(data.config);
         if (data.summary) setSummary(data.summary);
-        setMyRank(data.myRank ?? null);
-        setEntries(Array.isArray(data.entries) ? data.entries : []);
+        const rawEntries: LeaderboardEntry[] = Array.isArray(data.entries) ? data.entries : [];
+        const myUsername = participant?.username || '';
+        const mergedEntries = myUsername
+          ? rawEntries.map((entry) => ({
+              ...entry,
+              isMe: entry.username === myUsername
+            }))
+          : rawEntries;
+        const foundMe = myUsername ? mergedEntries.find((e) => e.username === myUsername) : null;
+        setMyRank(foundMe ? foundMe.rank : (data.myRank ?? null));
+        setEntries(mergedEntries);
       }
     } catch {
       // Ignore transient refresh failure
     } finally {
       setLoadingBoard(false);
     }
-  }, []);
+  }, [participant?.username]);
 
   // Boot device ID + browser fingerprint + instant cached login + live refresh
   useEffect(() => {
@@ -237,13 +245,14 @@ export default function ReferralGiveawayPage() {
     return () => clearInterval(timer);
   }, [config.endsAt]);
 
-  // Live 15s polling for open/live connection counters
+  // Live 45s polling only while tab is visible (Vercel Edge CDN cached)
   useEffect(() => {
     const poll = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       if (deviceId) {
         loadLeaderboard(deviceId, browserFp, searchQuery);
       }
-    }, 15000);
+    }, 45000);
     return () => clearInterval(poll);
   }, [deviceId, browserFp, searchQuery, loadLeaderboard]);
 
@@ -277,7 +286,7 @@ export default function ReferralGiveawayPage() {
       } finally {
         setCheckingAvail(false);
       }
-    }, 320);
+    }, 550);
 
     return () => clearTimeout(t);
   }, [usernameInput, deviceId, browserFp, participant]);

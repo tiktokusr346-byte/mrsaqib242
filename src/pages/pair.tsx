@@ -122,6 +122,7 @@ export default function PairPage() {
   const [manualVerifyMsg, setManualVerifyMsg] = useState<string | null>(null);
   const syncedPairKeyRef = useRef<string>('');
   const pairTokenRef = useRef<string>('');
+  const lastResumeVerifyAtRef = useRef<number>(0);
 
   // QR state
   const [qrLoading, setQrLoading] = useState(false);
@@ -418,20 +419,20 @@ export default function PairPage() {
               setIsConnected(true);
               const label = pairedEngine === 'mini' ? 'SIGMA MD Mini Bot' : 'MR SAQIB MD';
               addLog(`🎉 Connected! ${label} is online for +${pairedNumber}!`, 'success');
-              await verifyConnectedReferral(pairedNumber, pairedEngine, String(data.clusterNode || polledNodeUrl), true);
+              await verifyConnectedReferral(pairedNumber, pairedEngine, String(data.clusterNode || polledNodeUrl), true, false);
               if (pollTimerRef.current) clearInterval(pollTimerRef.current);
               return;
             }
           }
 
-          // Scan cluster every 3rd tick (~13.5s) as fallback in case direct status endpoint wasn't reachable
-          if (tickCount % 3 === 0) {
+          // Fallback server check every ~27s (tickCount % 6 === 0) using known node / DB pre-check (low Vercel CPU)
+          if (tickCount % 6 === 0) {
             const vr = await verifyConnectedReferral(
               pairedNumber,
               pairedEngine,
               polledNodeUrl,
               true,
-              true
+              false
             );
             if (vr.verified) {
               setIsConnected(true);
@@ -450,16 +451,19 @@ export default function PairPage() {
   }, [pairingCode, pairedNumber, pairedEngine, isConnected, countdown, cluster]);
 
   // Mobile background-resume recovery: browsers pause setInterval while user opens WhatsApp.
-  // Immediately verify live cluster status when user switches back to this tab.
+  // Immediately verify live cluster status (throttled to once per 12s) when user switches back to this tab.
   useEffect(() => {
     if (!pairedNumber || referralSynced) return;
     const triggerResumeVerify = async () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      const now = Date.now();
+      if (now - lastResumeVerifyAtRef.current < 12000) return;
+      lastResumeVerifyAtRef.current = now;
       const targetNode =
         pairedEngine === 'mini'
           ? activeMiniNodeRef.current || MINI_CLUSTER_CONFIG.m1.url
           : activeNodeRef.current || cluster.s1.url;
-      const vr = await verifyConnectedReferral(pairedNumber, pairedEngine, targetNode, true, true);
+      const vr = await verifyConnectedReferral(pairedNumber, pairedEngine, targetNode, true, false);
       if (vr.verified) {
         setIsConnected(true);
         setManualVerifyMsg(`✅ +1 Referral Counted for @${vr.referrer || activeRef}!`);

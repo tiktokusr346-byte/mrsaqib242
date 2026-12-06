@@ -930,6 +930,19 @@ export async function recordBotConnectionEvent(params: {
     .maybeSingle();
 
   if (existingConn) {
+    if (
+      existingConn.status === status &&
+      existingConn.bot_type === botType &&
+      (!workerNodeId || existingConn.worker_node_id === workerNodeId)
+    ) {
+      return {
+        success: true,
+        verified: true,
+        reason: 'already_recorded',
+        referrer: existingConn.referrer_username
+      };
+    }
+
     await supabaseAdmin
       .from('giveaway_connections')
       .update({
@@ -988,6 +1001,39 @@ export async function recordBotConnectionEvent(params: {
     reason: 'recorded_new_referral',
     referrer: participant.username
   };
+}
+
+/** Fast DB check so /api/referral/verify-pair skips probing Heroku when webhook already recorded the link. */
+export async function findRecordedConnectedReferral(
+  rawPhone: string
+): Promise<{ verified: boolean; referrer?: string }> {
+  const digits = normalizePhoneDigits(rawPhone);
+  if (!digits || digits.length < 10 || digits.length > 15) {
+    return { verified: false };
+  }
+  const phoneHmac = hashIdentifier(digits, 'phone');
+  const { config, schemaReady, usingDevFallback } = await getGiveawayConfig();
+
+  if (!schemaReady && usingDevFallback) {
+    const store = readDevStore();
+    const hit = store.connections.find(
+      (c) => c.round_number === config.round_number && c.phone_hmac === phoneHmac && c.status === 'connected'
+    );
+    return hit ? { verified: true, referrer: hit.referrer_username } : { verified: false };
+  }
+  if (!schemaReady) return { verified: false };
+
+  const { data: conn } = await supabaseAdmin
+    .from('giveaway_connections')
+    .select('referrer_username, status')
+    .eq('round_number', config.round_number)
+    .eq('phone_hmac', phoneHmac)
+    .maybeSingle();
+
+  if (conn && conn.status === 'connected') {
+    return { verified: true, referrer: conn.referrer_username };
+  }
+  return { verified: false };
 }
 
 export async function getLeaderboardSnapshot(options?: {

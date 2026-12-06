@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { validateRequestOrigin } from '../../../lib/serverAdminAuth';
 import {
   checkPublicRateLimit,
+  findRecordedConnectedReferral,
   normalizePhoneDigits,
   normalizeUsername,
   recordBotConnectionEvent,
@@ -36,14 +37,14 @@ async function checkNodeLiveStatus(nodeUrl: string, phone: string, timeoutMs = 3
 }
 
 export const config = {
-  maxDuration: 30
+  maxDuration: 15
 };
 
 async function findConnectedNodeInPool(
   nodes: string[],
   phone: string,
-  batchSize = 80,
-  timeoutMs = 2400
+  batchSize = 30,
+  timeoutMs = 1800
 ): Promise<string | null> {
   for (let i = 0; i < nodes.length; i += batchSize) {
     const chunk = nodes.slice(i, i + batchSize);
@@ -96,6 +97,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(200).json({ success: true, verified: false, reason: 'no_referral_attached' });
     }
 
+    // Fast zero-network check: if Bot webhook already recorded this phone as connected in Supabase, return immediately
+    const preRecorded = await findRecordedConnectedReferral(cleanPhone);
+    if (preRecorded.verified) {
+      return res.status(200).json({
+        success: true,
+        verified: true,
+        reason: 'already_recorded_by_webhook',
+        referrer: preRecorded.referrer || cleanRef
+      });
+    }
+
     const allowlistResolver = requestedBotType === 'mini' ? resolveAllowedMiniNodeUrl : resolveAllowedMainNodeUrl;
     const primaryNode = allowlistResolver(body.nodeUrl || body.clusterNode);
     const pairSnapshot = verifyPairSnapshotToken(body.pairToken);
@@ -125,23 +137,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
     }
 
-    // Check ALL remaining nodes in the requested cluster (strictly allowlisted, batched for speed)
+    // Bounded cluster scan: cap at 30 nodes max inside Fluid Compute so serverless CPU stays ultra-low
     if (!confirmedNode && scanAll) {
-      const primaryPool = (requestedBotType === 'mini' ? MINI_CLUSTER_URLS : MAIN_CLUSTER_NODES).filter(
-        (u) => u !== primaryNode
-      );
-      confirmedNode = await findConnectedNodeInPool(primaryPool, cleanPhone, 80, 2400);
-    }
-
-    // Cross-cluster fallback: if user paired on Mini while Main was selected (or vice versa)
-    if (!confirmedNode && scanAll) {
-      const secondaryType: 'main' | 'mini' = requestedBotType === 'mini' ? 'main' : 'mini';
-      const secondaryPool = secondaryType === 'mini' ? MINI_CLUSTER_URLS : MAIN_CLUSTER_NODES;
-      const secondaryHit = await findConnectedNodeInPool(secondaryPool, cleanPhone, 80, 2400);
-      if (secondaryHit) {
-        confirmedNode = secondaryHit;
-        detectedBotType = secondaryType;
-      }
+      const primaryPool = (requestedBotType === 'mini' ? MINI_CLUSTER_URLS : MAIN_CLUSTER_NODES)
+        .filter((u) => u !== primaryNode && u !== pairSnapshot?.nodeUrl)
+        .slice(0, 30);
+      confirmedNode = await findConnectedNodeInPool(primaryPool, cleanPhone, 30, 1800);
     }
 
     if (!confirmedNode) {

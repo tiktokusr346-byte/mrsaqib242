@@ -65,34 +65,46 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     ? [preferredNode, ...CLUSTER_NODES.filter(n => n !== preferredNode).sort(() => Math.random() - 0.5)]
     : [...CLUSTER_NODES].sort(() => Math.random() - 0.5);
 
-  // Action: STATUS CHECK
+  // Action: STATUS CHECK (bounded to avoid scanning 49 nodes sequentially inside Fluid Compute)
   if (action === 'status') {
-    for (const node of availableNodes) {
-      try {
-        const response = await fetch(`${node}/api/pair/status?number=${number}`, {
-          signal: AbortSignal.timeout(6000)
-        });
-        if (response.ok) {
-          const data = await response.json();
-          return res.status(200).json({ ...data, clusterNode: node });
-        }
-      } catch (_) {
-        // Continue to next node
+    const statusCandidates = preferredNode && CLUSTER_NODES.includes(preferredNode)
+      ? [preferredNode]
+      : availableNodes.slice(0, 6);
+    try {
+      const checks = await Promise.all(
+        statusCandidates.map(async (node) => {
+          try {
+            const response = await fetch(`${node}/api/pair/status?number=${number}`, {
+              signal: AbortSignal.timeout(2500)
+            });
+            if (!response.ok) return null;
+            const data = await response.json();
+            return data?.connected || data?.isConnected ? { ...data, clusterNode: node } : null;
+          } catch {
+            return null;
+          }
+        })
+      );
+      const hit = checks.find(Boolean);
+      if (hit) {
+        return res.status(200).json(hit);
       }
+    } catch {
+      // ignore
     }
     return res.status(200).json({ success: true, connected: false, number });
   }
 
-  // Action: PAIR (GENERATE CODE)
+  // Action: PAIR (GENERATE CODE) — cap fallback attempts to 6 nodes inside serverless function
   const customCode = sanitizeCode(rawCode);
   const refQuery = rawRef && rawRef.length >= 3 ? `&refq=${encodeURIComponent(rawRef)}` : '';
   let lastError = 'Unable to reach bot cluster. Please try again in a few moments.';
 
-  for (const node of availableNodes) {
+  for (const node of availableNodes.slice(0, 6)) {
     try {
       const targetUrl = `${node}/api/pair?number=${encodeURIComponent(number)}&code=${encodeURIComponent(customCode)}${refQuery}`;
       const response = await fetch(targetUrl, {
-        signal: AbortSignal.timeout(18000)
+        signal: AbortSignal.timeout(12000)
       });
 
       if (!response.ok) {

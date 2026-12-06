@@ -209,9 +209,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     const candidates = (preferredNode ? allMiniNodes.filter((u) => u !== preferredNode) : allMiniNodes)
-      .slice(0, 8);
+      .slice(0, 4);
     try {
-      const checks = await Promise.all(candidates.map((u) => checkStatusOnNode(u, number, 3500)));
+      const checks = await Promise.all(candidates.map((u) => checkStatusOnNode(u, number, 2200)));
       const connectedNode = checks.find(Boolean) || null;
       if (connectedNode) {
         return res.status(200).json({
@@ -312,13 +312,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
   }
 
-  // 2) Direct Mini Bot cluster pairing (sample up to 18 Mini nodes cleanly inside Fluid Compute)
+  // 2) Direct Mini Bot cluster pairing (sample up to 8 Mini nodes cleanly inside Fluid Compute)
   try {
     const shuffledPool = [...allMiniNodes]
       .filter((u) => u !== preferredNode)
       .sort(() => Math.random() - 0.5)
-      .slice(0, 18);
-    const healthSnapshots = await mapBatched(shuffledPool, 18, (u) => probeMiniNodeHealth(u, 2200));
+      .slice(0, 8);
+    const healthSnapshots = await mapBatched(shuffledPool, 8, (u) => probeMiniNodeHealth(u, 1800));
     const onlineAccepting = healthSnapshots
       .filter((s) => s.online && s.acceptingPairs && s.url !== preferredNode)
       .sort((a, b) => (a.active - b.active) || (a.mem - b.mem));
