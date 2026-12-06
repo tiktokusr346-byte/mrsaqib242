@@ -122,7 +122,7 @@ function createDefaultConfig(): GiveawayConfig {
     rules_text: 'Zero signup required. One username per IP & device. Self-opens and duplicate hits are automatically blocked.',
     is_active: true,
     starts_at: new Date(now).toISOString(),
-    ends_at: new Date(now + (3 * 24 + 23) * 60 * 60 * 1000).toISOString(),
+    ends_at: new Date(now + 48 * 60 * 60 * 1000).toISOString(),
     updated_at: new Date(now).toISOString()
   };
 }
